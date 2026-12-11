@@ -15,8 +15,8 @@ export default function SettingsModal({
   if (!showSettings) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-50 flex items-center justify-center p-6" onClick={() => setShowSettings(false)}>
-      <div className="bg-zinc-900 border border-white/10 w-full max-w-sm rounded-2xl p-8 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-50 flex items-center justify-center p-4 sm:p-6" onClick={() => setShowSettings(false)}>
+      <div className="bg-zinc-900 border border-white/10 w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl p-6 sm:p-8 shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-center mb-8">
           <h3 className="text-xl font-bold tracking-[0.2em] text-amber-500 uppercase">ENGINE SETUP</h3>
           <button onClick={() => setShowSettings(false)} className="p-2 text-white/40 hover:text-white hover:bg-white/10 rounded-xl transition-all">

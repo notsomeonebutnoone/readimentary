@@ -1,8 +1,15 @@
 import crypto from 'node:crypto';
 
 const b64 = (value) => Buffer.from(value).toString('base64url');
+let storedSecret = null;
+// Set from the database at startup when JWT_SECRET is not configured, so a
+// deployment only needs a database URL and stays stable across cold starts.
+export function useStoredSessionSecret(value) {
+  if (typeof value === 'string' && value.length >= 32) storedSecret = value;
+}
 const secret = () => {
   if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
+  if (storedSecret) return storedSecret;
   if (process.env.NODE_ENV === 'production') throw new Error('JWT_SECRET is required in production.');
   return 'development-only-change-me';
 };

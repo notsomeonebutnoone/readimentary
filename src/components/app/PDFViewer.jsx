@@ -287,7 +287,7 @@ export default function PDFViewer({ pdfUrl, pdfData, currentWordIndex, totalWord
           </div>
         )}
       </div>
-      <div ref={containerRef} className="flex-1 overflow-auto p-6 flex items-center justify-center relative">
+      <div ref={containerRef} className="flex-1 overflow-auto p-3 sm:p-6 flex items-center justify-center relative">
         {isLoading && (
           <div className="absolute inset-0 flex items-center justify-center text-xs tracking-[0.2em] uppercase text-white/40">
             Loading PDF...

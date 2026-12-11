@@ -161,12 +161,14 @@ npm run dev
 npm run dev:api
 ```
 
-The API uses Node's built-in SQLite module and requires Node.js 22.5 or newer.
+Locally the API uses Node's built-in SQLite module (Node.js 22.5 or newer). With
+`DATABASE_URL` set it uses Postgres (Neon) instead.
 
-Register these OAuth callbacks:
+Sign-in is Google plus email. Register these Google OAuth redirect URIs:
 
-- Google: `http://localhost:8787/api/auth/callback/google`
-- Apple: `http://localhost:8787/api/auth/callback/apple`
+- Local: `http://localhost:8787/api/auth/callback/google`
+- Production: `https://readimentary.vercel.app/api/auth/callback/google`
+- Each preview domain you want to test, with the same path
 
 ### Plans and billing
 
@@ -177,7 +179,12 @@ Register these OAuth callbacks:
 - **Stripe webhook:** `POST /api/webhooks/stripe` for `checkout.session.completed` and `invoice.paid`, signature required.
 - **Without an API** (the current Vercel deploy), the app falls back to the local preview login and nothing is gated.
 
-Deploying the API: it needs a host with a persistent disk for SQLite (`DATA_DIR`). Serve it on the same site as the app so the `SameSite=Lax` session cookie is sent, for example a Vercel rewrite from `/api/:path*` to the API host, or `api.` on the same custom domain. Set `API_URL` to the public origin the browser uses.
+Deploying the API on Vercel: `api/index.mjs` runs the whole API as one function and `vercel.json` routes `/api/*` to it, so the app and API share one origin and the session cookie just works. Set these project environment variables:
+
+- `DATABASE_URL`: a Postgres URL (the Vercel Neon integration sets it for you). Without it, the deployment reports `ACCOUNTS_NOT_CONFIGURED` and the app stays in local preview mode.
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`: from a Google Cloud OAuth client (Web application).
+- `JWT_SECRET`: optional. When absent, the API generates a session secret once and keeps it in the database.
+- Billing keys from `.env.example` when you are ready to take payments.
 
 ---
 
@@ -197,7 +204,7 @@ If you plan to use this in production, do not keep API keys in client code.
 
 - Chapter detection is heuristic-based and may need manual tuning for some PDFs.
 - Complex PDFs (scanned pages, unusual layouts) may extract text imperfectly.
-- Production deployments must provide strong JWT, OAuth, Apple client-secret, and Stripe secrets.
+- Production deployments need a database URL, Google OAuth credentials and billing keys; keep them in the host's environment, never in client code.
 - A nested git entry named `readimentary` exists in repo history (mode `160000`), which may behave like a submodule depending on your clone state.
 
 ---

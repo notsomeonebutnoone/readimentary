@@ -25,7 +25,7 @@ export default function UpgradeModal({ open, onClose, user, reason = '' }) {
   return (
     <div className="fixed inset-0 z-[250] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="upgrade-title">
       <div className="absolute inset-0 bg-black/90 backdrop-blur-md" onClick={onClose} />
-      <div className="relative w-full max-w-md bg-zinc-900 border border-teal-500/30 p-6 md:p-8 rounded-2xl shadow-[0_0_60px_rgba(45,212,191,0.08)]">
+      <div className="relative w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto bg-zinc-900 border border-teal-500/30 p-6 md:p-8 rounded-2xl shadow-[0_0_60px_rgba(45,212,191,0.08)]">
         <button onClick={onClose} className="absolute top-4 right-4 text-white/40 hover:text-white" aria-label="Close upgrade"><X size={20} /></button>
         <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-teal-400 font-bold mb-4"><Zap size={14} /> {plan.badge}</div>
         <h2 id="upgrade-title" className="text-2xl font-black tracking-[-0.03em] text-white">Unlock {plan.name}</h2>

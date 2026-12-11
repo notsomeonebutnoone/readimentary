@@ -310,3 +310,61 @@ button:active:not(:disabled) {
 .duration-400 {
   transition-duration: 400ms;
 }
+/* ============ MOBILE + FIGURE SYSTEM (rework) ============ */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* iOS zooms the page when a focused field is under 16px. */
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Touch screens have no hover: keep hover-only controls visible. */
+@media (hover: none) {
+  .hover-reveal { opacity: 1 !important; }
+}
+
+.safe-bottom { padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
+
+/* Reader characters: transform-based motion works on iOS Safari,
+   unlike animating an SVG rect's width. */
+@keyframes figure-visor-blink {
+  0%, 44%, 56%, 100% { transform: scaleX(1); }
+  48%, 52% { transform: scaleX(0.08); }
+}
+@keyframes figure-visor-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+@keyframes figure-item-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes figure-beacon {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+.figure-visor-blink,
+.figure-visor-pulse,
+.figure-item,
+.figure-beacon {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .figure-visor-blink { animation: figure-visor-blink 5s ease-in-out infinite; }
+  .figure-visor-pulse { animation: figure-visor-pulse 3.4s ease-in-out infinite; }
+  .figure-item { animation: figure-item-float 3.6s ease-in-out infinite; }
+  .figure-beacon { animation: figure-beacon 2.4s ease-in-out infinite; }
+}

@@ -3,6 +3,8 @@ import { BookOpen, ArrowRight, Check, Zap, Shield, HelpCircle, User, X, Lock, Gl
 import { Link as ScrollLink } from 'react-scroll';
 import { PLANS, isPro } from './lib/plans';
 import { api } from './lib/apiClient';
+import { BrandMark, BrandLockup } from './components/BrandMark';
+import ReaderFigure, { MiniReader } from './components/ReaderFigure';
 
 const TechnicalGrid = () => (
   <svg className="absolute inset-0 w-full h-full opacity-[0.13] pointer-events-none" viewBox="0 0 900 520" preserveAspectRatio="none" aria-hidden="true">
@@ -82,21 +84,11 @@ const KineticDataOrb = () => {
 };
 
 const CharacterRail = ({ mousePos, activeSectionId }) => {
-  const eyeX = (mousePos.x - .5) * 8;
-  const eyeY = (mousePos.y - .5) * 5;
-  const colors = ['#fbbf24', '#2dd4bf', '#f472b6'];
+  const eyeOffset = { x: (mousePos.x - .5) * 8, y: (mousePos.y - .5) * 5 };
+  const tones = [['amber', '#fbbf24'], ['teal', '#2dd4bf'], ['pink', '#f472b6']];
   return <aside className={`character-rail ${activeSectionId === 'hero' ? '' : 'is-following'}`} aria-hidden="true">
-    {colors.map((color, index) => <div key={color} className={`rail-character rail-character-${index}`} style={{'--rail-color':color,'--rail-delay':`${index * 120}ms`}}>
-      <svg viewBox="0 0 92 116">
-        <ellipse cx="46" cy="108" rx="27" ry="4" fill="#000" opacity=".55"/>
-        <path d="M25 50h42l8 54H17z" fill="#171717" stroke={color} strokeOpacity=".28"/>
-        <rect x="20" y="15" width="52" height="42" rx="8" fill="#242424" stroke={color} strokeOpacity=".5"/>
-        <rect x="28" y="24" width="36" height="24" rx="5" fill="#050505"/>
-        <g style={{transform:`translate(${eyeX}px,${eyeY}px)`,transformOrigin:'46px 36px',transition:'transform 90ms linear'}}>
-          <circle cx="39" cy="36" r="3" fill={color}/><circle cx="53" cy="36" r="3" fill={color}/>
-        </g>
-        <path d="M34 70h24M31 80h30M36 90h20" stroke={color} strokeOpacity=".35"/>
-      </svg>
+    {tones.map(([tone, color], index) => <div key={tone} className={`rail-character rail-character-${index}`} style={{'--rail-color':color,'--rail-delay':`${index * 120}ms`}}>
+      <MiniReader tone={tone} eyeOffset={eyeOffset} />
     </div>)}
   </aside>;
 };
@@ -104,7 +96,7 @@ const CharacterRail = ({ mousePos, activeSectionId }) => {
 // --- HELPER COMPONENTS ---
 const SectionHeader = ({ title, subtitle }) => (
   <div className="mb-8 text-center pt-6">
-    <h2 className="text-3xl font-bold tracking-[0.4em] text-white mb-4 uppercase">{title}</h2>
+    <h2 className="text-2xl sm:text-3xl font-bold tracking-[0.24em] sm:tracking-[0.4em] text-white mb-4 uppercase">{title}</h2>
     <div className="w-24 h-[1px] bg-amber-500 mx-auto mb-6" />
     <p className="text-white/40 text-[10px] tracking-[0.3em] uppercase">{subtitle}</p>
   </div>
@@ -165,6 +157,7 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
 
   const [mousePos, setMousePos] = useState({ x: 0.5, y: 0.5 });
   const [showLogin, setShowLogin] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -221,7 +214,7 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
     const yScrollDrift = sectionDepth * 24;
 
     return {
-      transform: `translate(-50%, -50%) translate(${pose.x}px, ${pose.y + yScrollDrift}px) scale(${pose.scale})`,
+      transform: `translate(-50%, -50%) translate(calc(${pose.x}px * var(--crew-scale, 1)), calc(${pose.y + yScrollDrift}px * var(--crew-scale, 1))) scale(calc(${pose.scale} * var(--crew-scale, 1)))`,
       opacity: pose.opacity,
       zIndex: pose.z
     };
@@ -340,7 +333,12 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
     .character-rail.is-following { transform: translate(0,-50%); opacity: .9; }
     .rail-character { width: 58px; height: 70px; padding: 5px; border: 1px solid color-mix(in srgb, var(--rail-color) 25%, transparent); border-radius: 14px; background: rgba(8,8,8,.72); backdrop-filter: blur(12px); box-shadow: 0 0 25px color-mix(in srgb, var(--rail-color) 7%, transparent); animation: featureCardFloat 4s ease-in-out infinite; animation-delay: var(--rail-delay); transition: transform .3s ease, opacity .3s ease; }
     .rail-character:nth-child(2) { margin-left: 9px; }.rail-character:nth-child(3) { margin-left: 2px; }
-    @media (max-width: 768px) { .kinetic-orb { width: 680px; right: -360px; top: 9%; opacity: .25; } .character-rail { left: 5px; opacity: .55; transform: translate(-20%,-50%) scale(.72); transform-origin: left center; } .character-rail:not(.is-following){opacity:0;transform:translate(-125%,-50%) scale(.72)} }
+    @media (max-width: 1023px) { .character-rail { display: none; } }
+    @media (max-width: 768px) { .kinetic-orb { width: 560px; right: -300px; top: 2%; opacity: .16; } }
+    .crew-stage { --crew-scale: .52; }
+    @media (min-width: 400px) { .crew-stage { --crew-scale: .6; } }
+    @media (min-width: 640px) { .crew-stage { --crew-scale: .78; } }
+    @media (min-width: 768px) { .crew-stage { --crew-scale: 1; } }
     @media (prefers-reduced-motion: reduce) { .kinetic-orb, .kinetic-orb-marks, .kinetic-orb-grid, .kinetic-orb-scan, .scroll-reveal, .scroll-reveal * { animation: none !important; } .scroll-reveal { opacity: 1; transform: none; filter: none; } }
     section[id] { scroll-margin-top: 100px; }
   `;
@@ -542,58 +540,67 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
       <CharacterRail mousePos={mousePos} activeSectionId={activeSectionId} />
 
       {/* --- FIXED VIEWPORT WRAPPER (CENTERING ANCHOR) --- */}
-      <div className="fixed top-0 left-0 w-full flex justify-center z-[100]">
-        
-        {/* --- ACTUAL NAV CONTAINER --- */}
-        <div 
-          className={`relative transition-all duration-700 ease-out animate-nav-in
-            ${scrolled ? 'mt-4 w-[85%] max-w-6xl' : 'mt-8 w-[90%] max-w-7xl'}`}
+      <div className="fixed top-0 left-0 w-full flex justify-center z-[100] pointer-events-none">
+        <div
+          className={`relative pointer-events-auto transition-all duration-700 ease-out animate-nav-in
+            ${scrolled ? 'mt-3 md:mt-4 w-[calc(100%-1.5rem)] md:w-[85%] max-w-6xl' : 'mt-3 md:mt-8 w-[calc(100%-1.5rem)] md:w-[90%] max-w-7xl'}`}
         >
-          <nav className={`transition-all duration-500 bg-white/5 backdrop-blur-xl border rounded-2xl px-8 flex items-center justify-between shadow-2xl shadow-black/50 ${scrolled ? 'h-14 border-white/20' : 'h-16 border-white/10'}`}>
-            
-            {/* Left Side */}
-            <div className="flex items-center gap-2 group cursor-pointer flex-1">
-              <div className="w-6 h-6 border border-amber-500/50 flex items-center justify-center transition-transform duration-500 group-hover:rotate-90">
-                <div className="w-2 h-2 bg-amber-500" />
-              </div>
-              <span className="text-[11px] font-bold tracking-[0.4em] uppercase hidden sm:block">READIMENTARY</span>
-            </div>
+          <nav className={`transition-all duration-500 bg-[#0b0b0b]/80 md:bg-white/5 backdrop-blur-xl border rounded-2xl px-4 md:px-8 flex items-center justify-between gap-3 shadow-2xl shadow-black/50 ${scrolled ? 'h-14 border-white/20' : 'h-14 md:h-16 border-white/10'}`}>
+            <button type="button" onClick={() => document.getElementById('landing-scroll-container')?.scrollTo({ top: 0, behavior: 'smooth' })} className="flex items-center group flex-1 min-w-0 text-left" aria-label="Readimentary home">
+              <BrandLockup size={22} textClassName="text-[10px] sm:text-[11px]" className="transition-transform duration-500 group-hover:translate-x-0.5" />
+            </button>
 
-            {/* Center Side */}
             <div className="hidden md:flex items-center justify-center gap-10 flex-[2]">
               <NavLink targetId="features" delay="0.4s" onNavigate={highlightFeatures}>Features</NavLink>
               <NavLink targetId="pricing" delay="0.5s">Pricing</NavLink>
               <NavLink targetId="about" delay="0.6s">About</NavLink>
             </div>
 
-            {/* Right Side */}
-            <div className="flex justify-end flex-1">
+            <div className="flex items-center justify-end gap-2 md:flex-1">
               <div className="relative inline-block group">
                 <button
-                  onClick={() => setShowLogin(true)}
-                  className="relative z-10 flex items-center gap-2 backdrop-blur-xl border border-amber-500/30 bg-amber-500/10 text-amber-500 px-5 py-2 font-bold tracking-[0.2em] transition-all duration-300 hover:-translate-x-1 hover:-translate-y-1 active:translate-x-0 active:translate-y-0 text-[9px] uppercase"
+                  onClick={() => { setMenuOpen(false); if (user) onEnter(); else setShowLogin(true); }}
+                  className="relative z-10 flex items-center gap-2 backdrop-blur-xl border border-amber-500/30 bg-amber-500/10 text-amber-500 px-3 sm:px-5 py-2 font-bold tracking-[0.16em] sm:tracking-[0.2em] whitespace-nowrap transition-all duration-300 hover:-translate-x-1 hover:-translate-y-1 active:translate-x-0 active:translate-y-0 text-[10px] sm:text-[9px] uppercase"
                 >
-                  GET STARTED <ArrowRight size={12} />
+                  {user ? 'Open app' : 'Get started'} <ArrowRight size={12} />
                 </button>
                 <div className="absolute inset-0 border border-amber-500/10 translate-x-1 translate-y-1 z-0 transition-transform duration-300 group-hover:translate-x-1.5 group-hover:translate-y-1.5" />
               </div>
+              <button
+                type="button"
+                onClick={() => setMenuOpen((open) => !open)}
+                className="md:hidden w-9 h-9 flex items-center justify-center rounded-lg border border-white/10 text-white/70 hover:text-white"
+                aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+                aria-expanded={menuOpen}
+              >
+                {menuOpen ? <X size={16} /> : <Menu size={16} />}
+              </button>
             </div>
           </nav>
+          {menuOpen && (
+            <div className="md:hidden mt-2 rounded-2xl border border-white/10 bg-[#0b0b0b]/95 backdrop-blur-xl p-2 shadow-2xl shadow-black/60 animate-scale-in">
+              {[['features', 'Features'], ['pricing', 'Pricing'], ['about', 'About']].map(([id, label]) => (
+                <ScrollLink key={id} to={id} containerId="landing-scroll-container" smooth duration={550} offset={-80} onClick={() => { setMenuOpen(false); if (id === 'features') highlightFeatures(); }} className="flex items-center justify-between rounded-xl px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.2em] text-white/70 hover:bg-white/5 hover:text-amber-500 cursor-pointer">
+                  {label} <ArrowRight size={13} className="text-white/25" />
+                </ScrollLink>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
       {/* Hero Section */}
-      <section id="hero" className="relative min-h-screen flex flex-col items-center justify-center pt-20">
+      <section id="hero" className="relative min-h-[100svh] flex flex-col items-center justify-center pt-28 md:pt-24 overflow-hidden">
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div className="w-[800px] h-[600px] bg-gradient-to-r from-pink-600/5 via-amber-600/5 to-teal-600/5 rounded-full blur-[120px] opacity-30" />
+          <div className="w-[min(800px,140vw)] h-[600px] bg-gradient-to-r from-pink-600/5 via-amber-600/5 to-teal-600/5 rounded-full blur-[120px] opacity-30" />
           <KineticDataOrb />
         </div>
 
-        <div className="w-full max-w-7xl px-6 mb-10 flex flex-col items-center text-center z-10">
+        <div className="w-full max-w-7xl px-5 md:px-6 mb-6 md:mb-10 flex flex-col items-center text-center z-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-500 text-[10px] uppercase tracking-widest mb-6">
             <Zap size={12} /> Meet The New Engine
           </div>
-          <h1 className="text-5xl md:text-7xl font-extrabold tracking-tighter leading-[1.16] pb-2 text-transparent bg-clip-text bg-gradient-to-br from-white via-white/90 to-white/40 mb-6">
+          <h1 className="text-[2.6rem] sm:text-5xl md:text-7xl font-extrabold tracking-tighter leading-[1.16] pb-2 text-transparent bg-clip-text bg-gradient-to-br from-white via-white/90 to-white/40 mb-6">
             Read at the speed of thought.
           </h1>
           <p className="max-w-3xl text-white/55 text-sm md:text-base tracking-wide leading-relaxed">
@@ -601,28 +608,28 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
           </p>
         </div>
 
-        <div className="relative mb-12 w-full max-w-7xl px-6 flex flex-col lg:flex-row items-center justify-center gap-10">
+        <div className="relative mb-10 md:mb-12 w-full max-w-7xl px-4 md:px-6 flex flex-col lg:flex-row items-center justify-center gap-4 md:gap-10">
           <div
-            className="relative w-full max-w-[700px] h-[500px] flex justify-center items-center"
+            className="crew-stage relative w-full max-w-[700px] h-[280px] min-[400px]:h-[320px] sm:h-[400px] md:h-[500px] flex justify-center items-center"
             style={{ transform: `translate(${(mousePos.x - 0.5) * 12}px, ${(mousePos.y - 0.5) * 8}px)` }}
           >
             <div
               className="absolute top-1/2 left-1/2 transition-all duration-700 ease-out"
               style={getCharacterTransformStyle(2)}
             >
-              <svg width="340" height="420" viewBox="0 0 340 420"><g ref={oracleFigureRef} style={{ transformOrigin: 'center 200px' }}><ellipse cx="170" cy="380" rx="80" ry="10" fill="#000" opacity="0.4" /><g transform="translate(0, 10)"><path d="M110 160 L230 160 L250 380 L90 380 Z" fill="#1a1216" /><path d="M165 160 L175 160 L185 380 L155 380 Z" fill="#2d1a22" /><rect x="100" y="160" width="140" height="40" rx="10" fill="#2d1a22" /></g><rect x="110" y="80" width="120" height="90" rx="15" fill="#2d1a22" /><rect x="130" y="100" width="80" height="70" rx="8" fill="#050505" /><rect x="150" y="125" width="40" height="6" fill="#f472b6" style={{ animation: 'pulse-pink 3.2s infinite ease-in-out', filter: 'drop-shadow(0 0 4px #f472b6)' }} /><g style={{ animation: 'float-element 3.5s ease-in-out infinite' }}><rect x="130" y="210" width="80" height="55" rx="2" fill="#f472b615" stroke="#f472b6" strokeWidth="0.5" /><g fill="#f472b6">{tabletParticles.map(p => (<rect key={p.id} x={p.x} y="210" width="2" height="2" opacity="0" style={{ '--drift': `${p.drift}px`, animation: 'magic-rise 2.5s infinite linear', animationDelay: `${p.delay}s` }} />))}</g></g></g></svg>
+              <ReaderFigure tone="pink" item="tablet" visor="pulse" figureRef={oracleFigureRef} particles={tabletParticles} />
             </div>
             <div
               className="absolute top-1/2 left-1/2 transition-all duration-700 ease-out"
               style={getCharacterTransformStyle(1)}
             >
-              <svg width="340" height="420" viewBox="0 0 340 420"><g ref={backFigureRef} style={{ transformOrigin: 'center 200px' }}><ellipse cx="170" cy="380" rx="80" ry="10" fill="#000" opacity="0.4" /><g transform="translate(0, 10)"><path d="M110 160 L230 160 L250 380 L90 380 Z" fill="#121212" /><path d="M165 160 L175 160 L185 380 L155 380 Z" fill="#1a1a1a" /><rect x="100" y="160" width="140" height="40" rx="10" fill="#1a1a1a" /></g><rect x="110" y="80" width="120" height="90" rx="15" fill="#1a1a1a" /><rect x="130" y="100" width="80" height="70" rx="8" fill="#050505" /><rect x="150" y="125" width="40" height="6" fill="#2dd4bf" style={{ animation: 'pulse-teal 4s infinite ease-in-out' }} /><g style={{ animation: 'float-element 4s ease-in-out infinite' }}><rect x="125" y="205" width="90" height="8" rx="4" fill="#0f172a" stroke="#2dd4bf" strokeWidth="0.5" /><rect x="125" y="275" width="90" height="8" rx="4" fill="#0f172a" stroke="#2dd4bf" strokeWidth="0.5" /><rect x="135" y="213" width="70" height="62" fill="#2dd4bf" opacity="0.1" /><g fill="#2dd4bf">{scrollParticles.map(p => (<rect key={p.id} x={p.x} y="213" width="2" height="2" opacity="0" style={{ '--drift': `${p.drift}px`, animation: 'magic-rise 2.8s infinite linear', animationDelay: `${p.delay}s` }} />))}</g></g></g></svg>
+              <ReaderFigure tone="teal" item="scroll" visor="pulse" figureRef={backFigureRef} particles={scrollParticles} />
             </div>
             <div
               className="absolute top-1/2 left-1/2 transition-all duration-700 ease-out"
               style={getCharacterTransformStyle(0)}
             >
-              <svg width="340" height="420" viewBox="0 0 340 420"><g ref={mainFigureRef} style={{ transformOrigin: 'center 400px' }}><ellipse cx="170" cy="380" rx="80" ry="10" fill="#000" opacity="0.6" /><g transform="translate(0, 10)"><path d="M110 160 L230 160 L250 380 L90 380 Z" fill="#171717" /><path d="M165 160 L175 160 L185 380 L155 380 Z" fill="#222" /><rect x="100" y="160" width="140" height="40" rx="10" fill="#262626" /></g><rect x="110" y="80" width="120" height="90" rx="15" fill="#262626" /><rect x="130" y="100" width="80" height="70" rx="8" fill="#0a0a0a" /><rect x="150" y="125" width="40" height="6" fill="#fbbf24" style={{ animation: 'scan-eyes 5s infinite ease-in-out' }} /><g style={{ animation: 'float-element 3s ease-in-out infinite' }}><rect x="130" y="210" width="80" height="50" rx="2" fill="#78350f" /><rect x="135" y="215" width="70" height="40" rx="1" fill="#fef3c7" /><g fill="#fbbf24">{bookParticles.map((p) => (<rect key={p.id} x={p.x} y="210" width={p.size} height={p.size} opacity="0" style={{ '--drift': `${p.drift}px`, animation: `magic-rise ${p.duration}s infinite ease-out`, animationDelay: `${p.delay}s` }} />))}</g></g></g></svg>
+              <ReaderFigure tone="amber" item="book" visor="blink" figureRef={mainFigureRef} particles={bookParticles} />
             </div>
           </div>
 
@@ -665,7 +672,7 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
               </div>
             </div>
             <div className="mt-6 pt-5 border-t border-white/10">
-              <div className="flex items-center justify-between text-[9px] tracking-[0.18em] uppercase text-white/40 mb-2">
+              <div className="flex items-center justify-between text-[10px] md:text-[9px] tracking-[0.18em] uppercase text-white/40 mb-2">
                 <span>Background parsing</span>
                 <span>{sampleParseProgress}% · reader ready</span>
               </div>
@@ -706,16 +713,17 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
           ].map((plan) => (
             <article key={plan.key} className={`relative rounded-3xl border p-6 md:p-7 flex flex-col bg-white/[0.025] ${plan.recommended ? 'border-teal-500/45 shadow-[0_0_60px_rgba(45,212,191,0.07)]' : 'border-white/10'}`}>
               <div className="flex items-center justify-between mb-5">
-                <span className="text-[9px] font-mono tracking-[0.18em] text-white/45">{plan.name.toUpperCase()}</span>
-                {plan.badge && <span className="rounded-full border border-teal-500/25 bg-teal-500/10 px-3 py-1 text-[8px] uppercase tracking-[0.16em] text-teal-400">{plan.badge}</span>}
+                <span className="text-[10px] md:text-[9px] font-mono tracking-[0.18em] text-white/45">{plan.name.toUpperCase()}</span>
+                {plan.badge && <span className="rounded-full border border-teal-500/25 bg-teal-500/10 px-3 py-1 text-[10px] md:text-[8px] uppercase tracking-[0.16em] text-teal-400">{plan.badge}</span>}
               </div>
-              <div className="flex items-end gap-2"><span className="text-6xl font-black tracking-[-0.06em] text-white">{plan.price}</span><span className="text-[9px] uppercase tracking-[0.16em] text-white/35 mb-3">{plan.cadence}</span></div>
+              <div className="flex items-end gap-2"><span className="text-5xl sm:text-6xl font-black tracking-[-0.06em] text-white">{plan.price}</span><span className="text-[10px] md:text-[9px] uppercase tracking-[0.16em] text-white/35 mb-3">{plan.cadence}</span></div>
               <p className="text-sm text-white/50 mt-4 mb-5">{plan.description}</p>
               <ul className="space-y-3 mb-6 flex-1">
                 {plan.features.map((feature) => <li key={feature} className="flex items-center gap-3 text-xs text-white/65"><Check size={14} className="text-amber-500" />{feature}</li>)}
               </ul>
               <ReadimentaryButton
                 color={plan.color}
+                fullWidth
                 onClick={() => {
                   if (!user) return setShowLogin(true);
                   if (plan.key === 'pro' && !isPro(user)) return onUpgrade();
@@ -741,20 +749,20 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
               <article key={item.index} className="group grid md:grid-cols-[72px_1fr_130px] gap-5 md:gap-7 py-9 border-b border-white/10 hover:bg-white/[0.018] transition-colors px-1 md:px-4">
                 <div className="text-[10px] font-mono text-white/25 pt-1">[{item.index}]</div>
                 <div>
-                  <p className="text-[9px] tracking-[0.2em] uppercase text-teal-400/70 font-bold mb-3">{item.kicker}</p>
+                  <p className="text-[10px] md:text-[9px] tracking-[0.2em] uppercase text-teal-400/70 font-bold mb-3">{item.kicker}</p>
                   <h3 className="text-xl md:text-2xl font-bold leading-tight text-white mb-4 group-hover:text-amber-50 transition-colors">{item.title}</h3>
                   <p className="text-sm leading-6 text-white/45 max-w-2xl">{item.text}</p>
                 </div>
                 <div className="md:text-right md:border-l border-white/10 md:pl-6">
                   <div className="text-2xl font-mono text-amber-500 mb-2">{item.metric}</div>
-                  <div className="text-[8px] tracking-[0.16em] uppercase leading-4 text-white/30">{item.metricLabel}</div>
+                  <div className="text-[10px] md:text-[8px] tracking-[0.16em] uppercase leading-4 text-white/30">{item.metricLabel}</div>
                 </div>
               </article>
             ))}
           </div>
         </div>
         <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] px-6 py-5 flex flex-col md:flex-row md:items-center gap-5 md:gap-10">
-          <span className="text-[9px] tracking-[0.2em] uppercase text-white/30 shrink-0">Engine primitives</span>
+          <span className="text-[10px] md:text-[9px] tracking-[0.2em] uppercase text-white/30 shrink-0">Engine primitives</span>
           <div className="flex flex-wrap gap-x-8 gap-y-4 text-[10px] tracking-[0.14em] uppercase text-white/50">
             {['PDF.js worker', 'Optimal recognition point', 'IndexedDB storage', 'Page-word mapping', 'JWT sessions'].map((item) => <span key={item} className="flex items-center gap-2"><span className="w-1 h-1 rounded-full bg-teal-400" />{item}</span>)}
           </div>
@@ -777,7 +785,7 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
               <div className="px-4 md:px-6 py-8">
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7">
                   <div>
-                    <p className="text-[9px] tracking-[0.24em] uppercase text-amber-500/80 font-bold mb-2">Reader capabilities</p>
+                    <p className="text-[10px] md:text-[9px] tracking-[0.24em] uppercase text-amber-500/80 font-bold mb-2">Reader capabilities</p>
                     <h3 className="text-xl md:text-3xl font-bold tracking-tight text-white">Read PDFs at your pace.</h3>
                   </div>
                   <p className="text-xs leading-relaxed text-white/45 max-w-md">Four tools for importing, navigating, reading, and tracking PDFs.</p>
@@ -785,27 +793,38 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 auto-rows-[minmax(210px,auto)]">
                   <article className="group lg:col-span-7 lg:row-span-2 relative rounded-3xl border border-amber-500/20 bg-gradient-to-br from-amber-500/[0.09] via-black/30 to-black/60 p-7 md:p-9 overflow-hidden hover:border-amber-500/40 transition-colors">
                     <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'linear-gradient(rgba(245,158,11,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(245,158,11,.18) 1px,transparent 1px)', backgroundSize: '32px 32px' }} />
-                    <div className="relative flex items-center justify-between mb-12"><span className="text-[9px] font-mono tracking-[0.2em] text-amber-500">01 / STREAM CORE</span><Zap size={20} className="text-amber-500" /></div>
+                    <div className="relative flex items-center justify-between mb-12"><span className="text-[10px] md:text-[9px] font-mono tracking-[0.2em] text-amber-500">01 / STREAM CORE</span><Zap size={20} className="text-amber-500" /></div>
                     <div className="relative grid md:grid-cols-[1fr_210px] gap-8 items-end">
                       <div><h4 className="text-2xl md:text-3xl font-black tracking-tight text-white mb-4">Start before parsing finishes.</h4><p className="text-sm leading-7 text-white/55 max-w-lg">Begin with the first page while the rest of the PDF is processed in the background.</p></div>
-                      <svg viewBox="0 0 210 210" className="w-full max-w-[210px] mx-auto" aria-hidden="true"><circle cx="105" cy="105" r="76" fill="#f59e0b" fillOpacity=".05" stroke="#f59e0b" strokeOpacity=".25"/><circle cx="105" cy="105" r="50" fill="none" stroke="#f59e0b" strokeOpacity=".35" strokeDasharray="4 7"/><path d="M105 20v38M105 152v38M20 105h38M152 105h38" stroke="#f59e0b" strokeOpacity=".45"/><rect x="82" y="72" width="46" height="66" rx="5" fill="#090909" stroke="#f59e0b" strokeOpacity=".6"/><path d="M91 88h28M91 99h22M91 110h26M91 121h16" stroke="#f59e0b" strokeOpacity=".65"/><circle cx="105" cy="105" r="4" fill="#2dd4bf"/></svg>
+                      <svg viewBox="0 0 210 210" className="w-full max-w-[180px] md:max-w-[210px] mx-auto" aria-hidden="true">
+                        <circle cx="105" cy="105" r="88" fill="none" stroke="white" strokeOpacity=".06" strokeWidth="6" />
+                        <circle className="metric-ring" cx="105" cy="105" r="88" pathLength="1" fill="none" stroke="#f59e0b" strokeWidth="6" strokeLinecap="round" strokeDasharray=".34 .66" transform="rotate(-90 105 105)" style={{'--ring-end':'.66'}} />
+                        <g opacity=".35"><rect x="96" y="52" width="58" height="80" rx="6" fill="#0b0b0b" stroke="white" strokeOpacity=".3" /></g>
+                        <g opacity=".6"><rect x="84" y="62" width="58" height="80" rx="6" fill="#0b0b0b" stroke="white" strokeOpacity=".35" /></g>
+                        <rect x="70" y="74" width="60" height="82" rx="6" fill="#0d0d0d" stroke="#f59e0b" strokeOpacity=".75" />
+                        <g stroke="#f59e0b" strokeOpacity=".7" strokeWidth="2" strokeLinecap="round"><path d="M80 90h40M80 100h32M80 110h38" /></g>
+                        <g stroke="white" strokeOpacity=".18" strokeWidth="2" strokeLinecap="round"><path d="M80 122h36M80 132h28M80 142h34" /></g>
+                        <path d="M100 82v66" stroke="#2dd4bf" strokeOpacity=".55" strokeDasharray="2 3" />
+                        <circle cx="105" cy="17" r="4" fill="#f59e0b" /><circle cx="105" cy="17" r="9" fill="#f59e0b" fillOpacity=".15" />
+                        <text x="138" y="182" fill="#2dd4bf" fontSize="10" fontFamily="ui-monospace, monospace">P.01 LIVE</text>
+                      </svg>
                     </div>
-                    <div className="relative mt-9 flex items-center gap-3 text-[9px] uppercase tracking-[0.15em] text-white/35"><span className="w-2 h-2 rounded-full bg-teal-400 animate-pulse"/> Reader ready before document completion</div>
+                    <div className="relative mt-9 flex items-center gap-3 text-[10px] md:text-[9px] uppercase tracking-[0.15em] text-white/35"><span className="w-2 h-2 rounded-full bg-teal-400 animate-pulse"/> Reader ready before document completion</div>
                   </article>
 
                   <article className="group lg:col-span-5 relative rounded-3xl border border-teal-500/20 bg-teal-500/[0.045] p-7 overflow-hidden hover:border-teal-500/40 transition-colors">
-                    <div className="flex items-start justify-between mb-6"><div><span className="text-[9px] font-mono tracking-[0.2em] text-teal-400">02 / OPTICAL MAP</span><h4 className="text-xl font-bold text-white mt-3">Adaptive ORP alignment</h4></div><Eye size={20} className="text-teal-400"/></div>
+                    <div className="flex items-start justify-between mb-6"><div><span className="text-[10px] md:text-[9px] font-mono tracking-[0.2em] text-teal-400">02 / OPTICAL MAP</span><h4 className="text-xl font-bold text-white mt-3">Adaptive ORP alignment</h4></div><Eye size={20} className="text-teal-400"/></div>
                     <div className="relative h-20 rounded-xl border-y border-white/[0.07] flex items-center justify-center mb-5"><div className="absolute h-full w-px bg-teal-400/60"/><div className="text-3xl font-serif tracking-tight"><span className="text-white/35">fo</span><span className="text-teal-400 font-bold">c</span><span className="text-white/35">used</span></div></div>
                     <p className="text-xs leading-6 text-white/50">Words stay aligned around a consistent focal point as their length changes.</p>
                   </article>
 
                   <article className="group lg:col-span-3 relative rounded-3xl border border-white/10 bg-white/[0.025] p-6 overflow-hidden hover:border-pink-500/30 transition-colors">
-                    <Layers3 size={19} className="text-pink-400 mb-7"/><div className="text-[9px] font-mono text-white/25 mb-2">03 / STRUCTURE</div><h4 className="text-lg font-bold text-white mb-3">Chapter intelligence</h4><p className="text-xs leading-5 text-white/45">Headings become navigable sections with independent progress.</p>
-                    <div className="mt-6 space-y-2">{[72,48,86].map((width,index)=><div key={width} className="flex items-center gap-2"><span className="text-[8px] text-white/20">0{index+1}</span><div className="h-1 rounded-full bg-pink-400/30" style={{width:`${width}%`}}/></div>)}</div>
+                    <Layers3 size={19} className="text-pink-400 mb-7"/><div className="text-[10px] md:text-[9px] font-mono text-white/25 mb-2">03 / STRUCTURE</div><h4 className="text-lg font-bold text-white mb-3">Chapter intelligence</h4><p className="text-xs leading-5 text-white/45">Headings become navigable sections with independent progress.</p>
+                    <div className="mt-6 space-y-2">{[72,48,86].map((width,index)=><div key={width} className="flex items-center gap-2"><span className="text-[10px] md:text-[8px] text-white/20">0{index+1}</span><div className="h-1 rounded-full bg-pink-400/30" style={{width:`${width}%`}}/></div>)}</div>
                   </article>
 
                   <article className="group lg:col-span-2 relative rounded-3xl border border-white/10 bg-black/35 p-6 overflow-hidden hover:border-white/25 transition-colors">
-                    <Lock size={18} className="text-amber-500 mb-7"/><div className="text-[9px] font-mono text-white/25 mb-2">04 / LOCAL</div><h4 className="text-base font-bold text-white mb-3">Private by architecture</h4><p className="text-[11px] leading-5 text-white/40">PDF bytes stay inside IndexedDB on your device.</p><div className="absolute bottom-5 right-5 w-9 h-9 rounded-full border border-amber-500/20 flex items-center justify-center"><div className="w-2 h-2 rounded-full bg-amber-500"/></div>
+                    <Lock size={18} className="text-amber-500 mb-7"/><div className="text-[10px] md:text-[9px] font-mono text-white/25 mb-2">04 / LOCAL</div><h4 className="text-base font-bold text-white mb-3">Private by architecture</h4><p className="text-[11px] leading-5 text-white/40">PDF bytes stay inside IndexedDB on your device.</p><div className="absolute bottom-5 right-5 w-9 h-9 rounded-full border border-amber-500/20 flex items-center justify-center"><div className="w-2 h-2 rounded-full bg-amber-500"/></div>
                   </article>
                 </div>
               </div>
@@ -816,13 +835,13 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
                   <span className="text-[10px] tracking-[0.22em] uppercase font-bold text-white/60">Live ingestion sequence</span>
                 </div>
                 <div className="relative grid grid-cols-1 md:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] gap-4 md:gap-2 items-center">
-                  <div className="rounded-2xl bg-black/25 p-5"><div className="w-8 h-8 rounded-full border border-amber-500/30 flex items-center justify-center text-[9px] font-mono text-amber-500 mb-4">I</div><b className="block text-xs uppercase tracking-[0.12em] text-white mb-2">Ingest locally</b><p className="text-[10px] leading-5 text-white/40">Validate the PDF without sending its bytes to a cloud vault.</p></div>
+                  <div className="rounded-2xl bg-black/25 p-5"><div className="w-8 h-8 rounded-full border border-amber-500/30 flex items-center justify-center text-[10px] md:text-[9px] font-mono text-amber-500 mb-4">I</div><b className="block text-xs uppercase tracking-[0.12em] text-white mb-2">Ingest locally</b><p className="text-[10px] leading-5 text-white/40">Validate the PDF without sending its bytes to a cloud vault.</p></div>
                   <ArrowRight size={14} className="hidden md:block text-white/20"/>
-                  <div className="border-l-2 border-teal-400/40 pl-5 py-3"><div className="flex items-center gap-2 text-[9px] font-mono text-teal-400 mb-4"><span className="w-2 h-2 bg-teal-400 animate-pulse"/> LIVE</div><b className="block text-xs uppercase tracking-[0.12em] text-white mb-2">Release page one</b><p className="text-[10px] leading-5 text-white/40">The first readable word array enters the player immediately.</p></div>
+                  <div className="border-l-2 border-teal-400/40 pl-5 py-3"><div className="flex items-center gap-2 text-[10px] md:text-[9px] font-mono text-teal-400 mb-4"><span className="w-2 h-2 bg-teal-400 animate-pulse"/> LIVE</div><b className="block text-xs uppercase tracking-[0.12em] text-white mb-2">Release page one</b><p className="text-[10px] leading-5 text-white/40">The first readable word array enters the player immediately.</p></div>
                   <ArrowRight size={14} className="hidden md:block text-white/20"/>
-                  <div className="relative p-5"><div className="absolute top-5 right-5 w-7 h-7 rotate-45 border border-pink-500/30"/><div className="text-[9px] font-mono text-pink-400 mb-5">MAP / 03</div><b className="block text-xs uppercase tracking-[0.12em] text-white mb-2">Build structure</b><p className="text-[10px] leading-5 text-white/40">Index pages, chapters, sentences, and optical anchors.</p></div>
+                  <div className="relative p-5"><div className="absolute top-5 right-5 w-7 h-7 rotate-45 border border-pink-500/30"/><div className="text-[10px] md:text-[9px] font-mono text-pink-400 mb-5">MAP / 03</div><b className="block text-xs uppercase tracking-[0.12em] text-white mb-2">Build structure</b><p className="text-[10px] leading-5 text-white/40">Index pages, chapters, sentences, and optical anchors.</p></div>
                   <ArrowRight size={14} className="hidden md:block text-white/20"/>
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-5"><div className="flex items-center justify-between mb-4"><span className="text-[9px] font-mono text-white/30">READ / 04</span><Play size={13} className="text-amber-500"/></div><b className="block text-xs uppercase tracking-[0.12em] text-white mb-2">Stay ahead</b><p className="text-[10px] leading-5 text-white/40">Background parsing continues beyond the reader’s current pace.</p></div>
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-5"><div className="flex items-center justify-between mb-4"><span className="text-[10px] md:text-[9px] font-mono text-white/30">READ / 04</span><Play size={13} className="text-amber-500"/></div><b className="block text-xs uppercase tracking-[0.12em] text-white mb-2">Stay ahead</b><p className="text-[10px] leading-5 text-white/40">Background parsing continues beyond the reader’s current pace.</p></div>
                 </div>
               </div>
 
@@ -860,16 +879,16 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
         <SectionHeader title="Reading Signals" subtitle="A clearer sense of value at a glance" />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <article className="lg:col-span-8 relative rounded-3xl border border-white/10 bg-[#090909] overflow-hidden p-7 md:p-9 min-h-[390px]">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-5 mb-8"><div><div className="flex items-center gap-2 text-[9px] tracking-[0.18em] uppercase text-teal-400 mb-3"><Activity size={13}/> Live reading telemetry</div><h3 className="text-2xl md:text-3xl font-black text-white">Performance you can see.</h3></div><div className="flex items-center gap-2 rounded-full border border-teal-500/20 bg-teal-500/[0.06] px-3 py-2 text-[8px] uppercase tracking-[0.15em] text-teal-400"><span className="w-1.5 h-1.5 bg-teal-400 rounded-full animate-pulse"/> Session active</div></div>
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-5 mb-8"><div><div className="flex items-center gap-2 text-[10px] md:text-[9px] tracking-[0.18em] uppercase text-teal-400 mb-3"><Activity size={13}/> Live reading telemetry</div><h3 className="text-2xl md:text-3xl font-black text-white">Performance you can see.</h3></div><div className="flex items-center gap-2 rounded-full border border-teal-500/20 bg-teal-500/[0.06] px-3 py-2 text-[10px] md:text-[8px] uppercase tracking-[0.15em] text-teal-400"><span className="w-1.5 h-1.5 bg-teal-400 rounded-full animate-pulse"/> Session active</div></div>
             <div className="grid sm:grid-cols-[1fr_1.6fr] gap-7 items-end">
               <div><div className="text-6xl md:text-7xl font-black tracking-[-0.07em] text-white">450</div><div className="text-xs tracking-[0.2em] uppercase text-amber-500 mt-2">words per minute</div><p className="text-xs leading-6 text-white/40 mt-5">A productive default for fluent nonfiction—fast enough to create momentum, controlled enough to preserve context.</p></div>
-              <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4"><SignalChart value={92}/><div className="grid grid-cols-3 gap-2 mt-2 text-center"><div><b className="block text-sm text-white">01:42</b><span className="text-[8px] uppercase text-white/25">elapsed</span></div><div><b className="block text-sm text-white">734</b><span className="text-[8px] uppercase text-white/25">words</span></div><div><b className="block text-sm text-teal-400">92%</b><span className="text-[8px] uppercase text-white/25">focus</span></div></div></div>
+              <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4"><SignalChart value={92}/><div className="grid grid-cols-3 gap-2 mt-2 text-center"><div><b className="block text-sm text-white">01:42</b><span className="text-[10px] md:text-[8px] uppercase text-white/25">elapsed</span></div><div><b className="block text-sm text-white">734</b><span className="text-[10px] md:text-[8px] uppercase text-white/25">words</span></div><div><b className="block text-sm text-teal-400">92%</b><span className="text-[10px] md:text-[8px] uppercase text-white/25">focus</span></div></div></div>
             </div>
           </article>
 
           <article className="lg:col-span-4 rounded-3xl border border-amber-500/20 bg-gradient-to-b from-amber-500/[0.08] to-black/30 p-7 flex flex-col justify-between min-h-[390px]">
-            <div className="flex items-center justify-between"><span className="text-[9px] font-mono text-amber-500">PACE ENVELOPE</span><Gauge size={20} className="text-amber-500"/></div>
-            <div className="relative w-48 h-48 mx-auto my-5"><svg viewBox="0 0 200 200" className="w-full h-full -rotate-90"><circle cx="100" cy="100" r="76" fill="none" stroke="white" strokeOpacity=".06" strokeWidth="12"/><circle className="metric-ring" cx="100" cy="100" r="76" pathLength="1" fill="none" stroke="#f59e0b" strokeWidth="12" strokeLinecap="round" strokeDasharray=".72 .28" style={{'--ring-end':'.28'}}/></svg><div className="absolute inset-0 flex flex-col items-center justify-center"><span className="text-2xl font-black text-white">300–900</span><span className="text-[9px] uppercase tracking-[0.18em] text-white/30 mt-2">WPM range</span></div></div>
+            <div className="flex items-center justify-between"><span className="text-[10px] md:text-[9px] font-mono text-amber-500">PACE ENVELOPE</span><Gauge size={20} className="text-amber-500"/></div>
+            <div className="relative w-48 h-48 mx-auto my-5"><svg viewBox="0 0 200 200" className="w-full h-full -rotate-90"><circle cx="100" cy="100" r="76" fill="none" stroke="white" strokeOpacity=".06" strokeWidth="12"/><circle className="metric-ring" cx="100" cy="100" r="76" pathLength="1" fill="none" stroke="#f59e0b" strokeWidth="12" strokeLinecap="round" strokeDasharray=".72 .28" style={{'--ring-end':'.28'}}/></svg><div className="absolute inset-0 flex flex-col items-center justify-center"><span className="text-2xl font-black text-white">300–900</span><span className="text-[10px] md:text-[9px] uppercase tracking-[0.18em] text-white/30 mt-2">WPM range</span></div></div>
             <p className="text-xs leading-6 text-white/45">Dial down for technical density. Accelerate for review. The same focal rail supports every tier.</p>
           </article>
 
@@ -879,12 +898,12 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
           </article>
 
           <article className="lg:col-span-5 rounded-3xl border border-white/10 bg-white/[0.025] p-7 min-h-[245px] flex flex-col sm:flex-row gap-7 items-center">
-            <div className="shrink-0 relative w-28 h-32 rounded-xl border border-white/10 bg-black/30 flex items-center justify-center"><FileText size={34} className="text-white/25"/><div className="absolute -right-3 top-5 w-6 h-6 rounded-full bg-amber-500 text-black text-[9px] font-black flex items-center justify-center">01</div><div className="absolute -right-3 top-14 w-6 h-6 rounded-full bg-teal-400 text-black text-[9px] font-black flex items-center justify-center">12</div></div>
-            <div><div className="text-[9px] uppercase tracking-[0.18em] text-pink-400 mb-3">Dynamic ingestion</div><h3 className="text-xl font-bold text-white mb-3">Counts grow while you read.</h3><p className="text-xs leading-6 text-white/45">Page totals, word arrays, and chapter boundaries update without interrupting playback.</p></div>
+            <div className="shrink-0 relative w-28 h-32 rounded-xl border border-white/10 bg-black/30 flex items-center justify-center"><FileText size={34} className="text-white/25"/><div className="absolute -right-3 top-5 w-6 h-6 rounded-full bg-amber-500 text-black text-[10px] md:text-[9px] font-black flex items-center justify-center">01</div><div className="absolute -right-3 top-14 w-6 h-6 rounded-full bg-teal-400 text-black text-[10px] md:text-[9px] font-black flex items-center justify-center">12</div></div>
+            <div><div className="text-[10px] md:text-[9px] uppercase tracking-[0.18em] text-pink-400 mb-3">Dynamic ingestion</div><h3 className="text-xl font-bold text-white mb-3">Counts grow while you read.</h3><p className="text-xs leading-6 text-white/45">Page totals, word arrays, and chapter boundaries update without interrupting playback.</p></div>
           </article>
 
           <article className="lg:col-span-3 rounded-3xl border border-white/10 bg-black/35 p-7 min-h-[245px]">
-            <Database size={20} className="text-amber-500 mb-8"/><div className="text-4xl font-black text-white mb-2">0</div><h3 className="text-sm font-bold text-white mb-3">Cloud PDF copies</h3><p className="text-[11px] leading-5 text-white/40">Your source document remains local to the browser.</p><div className="mt-5 text-[8px] uppercase tracking-[0.14em] text-amber-500/60">IndexedDB / encrypted origin</div>
+            <Database size={20} className="text-amber-500 mb-8"/><div className="text-4xl font-black text-white mb-2">0</div><h3 className="text-sm font-bold text-white mb-3">Cloud PDF copies</h3><p className="text-[11px] leading-5 text-white/40">Your source document remains local to the browser.</p><div className="mt-5 text-[10px] md:text-[8px] uppercase tracking-[0.14em] text-amber-500/60">IndexedDB / encrypted origin</div>
           </article>
         </div>
       </section>
@@ -900,27 +919,27 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <article className="lg:col-span-7 relative rounded-3xl border border-amber-500/20 bg-gradient-to-br from-amber-500/[0.08] to-[#080808] p-7 md:p-9 overflow-hidden min-h-[420px]">
-            <div className="flex items-center justify-between mb-8"><span className="text-[9px] uppercase tracking-[0.2em] font-bold text-amber-500">Deep work / 01</span><span className="text-[8px] font-mono text-white/25">45:00 BLOCK</span></div>
+            <div className="flex items-center justify-between mb-8"><span className="text-[10px] md:text-[9px] uppercase tracking-[0.2em] font-bold text-amber-500">Deep work / 01</span><span className="text-[10px] md:text-[8px] font-mono text-white/25">45:00 BLOCK</span></div>
             <div className="grid md:grid-cols-[1fr_150px] gap-8">
               <div><h3 className="text-2xl md:text-3xl font-black text-white mb-4">The focused chapter sprint</h3><p className="text-sm leading-7 text-white/45">A distraction-resistant session built around one chapter, one focal rail, and a pace calibrated for sustained comprehension.</p>
-                <div className="relative mt-9 h-32 border-y border-white/[0.07] flex items-center justify-center"><div className="absolute inset-y-0 left-1/2 w-px bg-amber-500/60"/><span className="text-4xl font-serif"><i className="not-italic text-white/25">atten</i><b className="text-amber-500">t</b><i className="not-italic text-white/25">ion</i></span><div className="absolute bottom-3 left-4 text-[8px] font-mono text-white/20">ORP LOCKED</div></div>
+                <div className="relative mt-9 h-32 border-y border-white/[0.07] flex items-center justify-center"><div className="absolute inset-y-0 left-1/2 w-px bg-amber-500/60"/><span className="text-4xl font-serif"><i className="not-italic text-white/25">atten</i><b className="text-amber-500">t</b><i className="not-italic text-white/25">ion</i></span><div className="absolute bottom-3 left-4 text-[10px] md:text-[8px] font-mono text-white/20">ORP LOCKED</div></div>
               </div>
-              <aside className="rounded-2xl border border-white/10 bg-black/25 p-5"><div className="text-[8px] uppercase tracking-[0.15em] text-white/25 mb-6">Session plan</div><div className="space-y-5"><div><span className="text-2xl font-black text-white">420</span><small className="block text-[8px] uppercase text-amber-500">WPM target</small></div><div><span className="text-2xl font-black text-white">01</span><small className="block text-[8px] uppercase text-white/30">Chapter</small></div><div><span className="text-2xl font-black text-teal-400">88%</span><small className="block text-[8px] uppercase text-white/30">Focus score</small></div></div></aside>
+              <aside className="rounded-2xl border border-white/10 bg-black/25 p-5"><div className="text-[10px] md:text-[8px] uppercase tracking-[0.15em] text-white/25 mb-6">Session plan</div><div className="space-y-5"><div><span className="text-2xl font-black text-white">420</span><small className="block text-[10px] md:text-[8px] uppercase text-amber-500">WPM target</small></div><div><span className="text-2xl font-black text-white">01</span><small className="block text-[10px] md:text-[8px] uppercase text-white/30">Chapter</small></div><div><span className="text-2xl font-black text-teal-400">88%</span><small className="block text-[10px] md:text-[8px] uppercase text-white/30">Focus score</small></div></div></aside>
             </div>
           </article>
 
           <article className="lg:col-span-5 rounded-3xl border border-teal-500/20 bg-[#07100f] overflow-hidden min-h-[420px]">
-            <div className="px-7 py-6 border-b border-teal-500/15 flex items-center justify-between"><div><span className="text-[9px] uppercase tracking-[0.2em] text-teal-400">Research / 02</span><h3 className="text-xl font-bold text-white mt-2">High-volume first pass</h3></div><FileText size={20} className="text-teal-400"/></div>
-            <div className="p-7"><p className="text-xs leading-6 text-white/45 mb-7">Build a fast mental map before returning to the passages that deserve close analysis.</p><div className="font-mono text-[10px] divide-y divide-white/[0.06] border-y border-white/[0.06]"><div className="grid grid-cols-[42px_1fr_auto] py-4"><span className="text-white/20">P.01</span><span className="text-white/60">Abstract + premise</span><span className="text-teal-400">READ</span></div><div className="grid grid-cols-[42px_1fr_auto] py-4"><span className="text-white/20">P.04</span><span className="text-white/60">Primary evidence</span><span className="text-amber-500">FLAG</span></div><div className="grid grid-cols-[42px_1fr_auto] py-4"><span className="text-white/20">P.11</span><span className="text-white/60">Counterargument</span><span className="text-white/25">QUEUE</span></div></div><div className="mt-6 flex items-center gap-2 text-[8px] uppercase tracking-[0.14em] text-teal-400"><span className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse"/> 12 pages indexed</div></div>
+            <div className="px-7 py-6 border-b border-teal-500/15 flex items-center justify-between"><div><span className="text-[10px] md:text-[9px] uppercase tracking-[0.2em] text-teal-400">Research / 02</span><h3 className="text-xl font-bold text-white mt-2">High-volume first pass</h3></div><FileText size={20} className="text-teal-400"/></div>
+            <div className="p-7"><p className="text-xs leading-6 text-white/45 mb-7">Build a fast mental map before returning to the passages that deserve close analysis.</p><div className="font-mono text-[10px] divide-y divide-white/[0.06] border-y border-white/[0.06]"><div className="grid grid-cols-[42px_1fr_auto] py-4"><span className="text-white/20">P.01</span><span className="text-white/60">Abstract + premise</span><span className="text-teal-400">READ</span></div><div className="grid grid-cols-[42px_1fr_auto] py-4"><span className="text-white/20">P.04</span><span className="text-white/60">Primary evidence</span><span className="text-amber-500">FLAG</span></div><div className="grid grid-cols-[42px_1fr_auto] py-4"><span className="text-white/20">P.11</span><span className="text-white/60">Counterargument</span><span className="text-white/25">QUEUE</span></div></div><div className="mt-6 flex items-center gap-2 text-[10px] md:text-[8px] uppercase tracking-[0.14em] text-teal-400"><span className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse"/> 12 pages indexed</div></div>
           </article>
 
           <article className="lg:col-span-5 rounded-3xl border border-pink-500/20 bg-pink-500/[0.035] p-7 md:p-8 min-h-[310px]">
-            <div className="flex gap-6 items-start"><div className="relative shrink-0 w-20 h-28"><div className="absolute inset-0 translate-x-3 -translate-y-2 rounded-lg border border-pink-500/15"/><div className="absolute inset-0 translate-x-1 -translate-y-1 rounded-lg border border-pink-500/25"/><div className="relative h-full rounded-lg bg-pink-500/10 border border-pink-500/35 flex items-center justify-center"><BookOpen size={26} className="text-pink-400"/></div></div><div><span className="text-[9px] uppercase tracking-[0.2em] text-pink-400">Learning / 03</span><h3 className="text-xl font-bold text-white mt-3 mb-3">A repeatable study rhythm</h3><p className="text-xs leading-6 text-white/45">Turn a dense reading list into daily sessions with visible chapter progress and consistent timing.</p></div></div>
-            <div className="mt-8 grid grid-cols-[auto_1fr_auto] gap-4 items-center"><span className="text-[9px] font-mono text-white/25">DAY 06</span><div className="h-2 rounded-full bg-white/[0.06] overflow-hidden"><div className="h-full w-[64%] bg-gradient-to-r from-pink-500 to-amber-500 rounded-full"/></div><span className="text-[9px] font-mono text-pink-400">64%</span></div>
+            <div className="flex gap-6 items-start"><div className="relative shrink-0 w-20 h-28"><div className="absolute inset-0 translate-x-3 -translate-y-2 rounded-lg border border-pink-500/15"/><div className="absolute inset-0 translate-x-1 -translate-y-1 rounded-lg border border-pink-500/25"/><div className="relative h-full rounded-lg bg-pink-500/10 border border-pink-500/35 flex items-center justify-center"><BookOpen size={26} className="text-pink-400"/></div></div><div><span className="text-[10px] md:text-[9px] uppercase tracking-[0.2em] text-pink-400">Learning / 03</span><h3 className="text-xl font-bold text-white mt-3 mb-3">A repeatable study rhythm</h3><p className="text-xs leading-6 text-white/45">Turn a dense reading list into daily sessions with visible chapter progress and consistent timing.</p></div></div>
+            <div className="mt-8 grid grid-cols-[auto_1fr_auto] gap-4 items-center"><span className="text-[10px] md:text-[9px] font-mono text-white/25">DAY 06</span><div className="h-2 rounded-full bg-white/[0.06] overflow-hidden"><div className="h-full w-[64%] bg-gradient-to-r from-pink-500 to-amber-500 rounded-full"/></div><span className="text-[10px] md:text-[9px] font-mono text-pink-400">64%</span></div>
           </article>
 
           <article className="lg:col-span-7 relative rounded-3xl border border-white/10 bg-white/[0.025] p-7 md:p-8 min-h-[310px] overflow-hidden">
-            <div className="grid sm:grid-cols-[1fr_220px] gap-7 items-center"><div><span className="text-[9px] uppercase tracking-[0.2em] text-amber-500">Review / 04</span><h3 className="text-2xl font-bold text-white mt-3 mb-4">The last-mile knowledge scan</h3><p className="text-xs leading-6 text-white/45 max-w-md">Revisit familiar material at elevated speed while the focal rail keeps attention on meaning instead of line finding.</p><div className="mt-6 flex gap-5 text-[8px] uppercase tracking-[0.14em] text-white/30"><span>Instant replay</span><span>•</span><span>Focal lock</span></div></div><div className="relative h-44"><svg viewBox="0 0 220 170" className="w-full h-full"><path d="M25 138A88 88 0 01195 138" pathLength="1" fill="none" stroke="white" strokeOpacity=".08" strokeWidth="14" strokeLinecap="round"/><path className="metric-ring" d="M25 138A88 88 0 01170 72" pathLength="1" fill="none" stroke="#f59e0b" strokeOpacity=".8" strokeWidth="14" strokeLinecap="round" strokeDasharray="1" style={{'--ring-end':'0'}}/><path className="chart-line" pathLength="1" d="M110 138l53-60" stroke="#2dd4bf" strokeWidth="2"/><circle cx="110" cy="138" r="7" fill="#2dd4bf"/></svg><div className="absolute inset-0 flex items-center justify-center pt-14"><div className="text-center"><b className="block text-3xl text-white">780</b><span className="text-[8px] uppercase tracking-[0.14em] text-white/25">WPM review</span></div></div></div></div>
+            <div className="grid sm:grid-cols-[1fr_220px] gap-7 items-center"><div><span className="text-[10px] md:text-[9px] uppercase tracking-[0.2em] text-amber-500">Review / 04</span><h3 className="text-2xl font-bold text-white mt-3 mb-4">The last-mile knowledge scan</h3><p className="text-xs leading-6 text-white/45 max-w-md">Revisit familiar material at elevated speed while the focal rail keeps attention on meaning instead of line finding.</p><div className="mt-6 flex gap-5 text-[10px] md:text-[8px] uppercase tracking-[0.14em] text-white/30"><span>Instant replay</span><span>•</span><span>Focal lock</span></div></div><div className="relative h-44"><svg viewBox="0 0 220 170" className="w-full h-full"><path d="M25 138A88 88 0 01195 138" pathLength="1" fill="none" stroke="white" strokeOpacity=".08" strokeWidth="14" strokeLinecap="round"/><path className="metric-ring" d="M25 138A88 88 0 01170 72" pathLength="1" fill="none" stroke="#f59e0b" strokeOpacity=".8" strokeWidth="14" strokeLinecap="round" strokeDasharray="1" style={{'--ring-end':'0'}}/><path className="chart-line" pathLength="1" d="M110 138l53-60" stroke="#2dd4bf" strokeWidth="2"/><circle cx="110" cy="138" r="7" fill="#2dd4bf"/></svg><div className="absolute inset-0 flex items-center justify-center pt-14"><div className="text-center"><b className="block text-3xl text-white">780</b><span className="text-[10px] md:text-[8px] uppercase tracking-[0.14em] text-white/25">WPM review</span></div></div></div></div>
           </article>
         </div>
       </section>
@@ -934,13 +953,13 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
           </div>
           <div className="grid sm:grid-cols-2 gap-3">
             <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-5">
-              <span className="text-[9px] uppercase tracking-[0.18em] text-teal-400">Contact</span>
+              <span className="text-[10px] md:text-[9px] uppercase tracking-[0.18em] text-teal-400">Contact</span>
               <h3 className="text-lg font-bold text-white mt-3">Questions or feedback?</h3>
               <p className="text-xs leading-6 text-white/45 mt-2 mb-5">Tell us what you are reading and where the experience can improve.</p>
               <a href="mailto:support@readimentary.app" className="text-xs font-bold text-amber-500 hover:text-amber-400 transition-colors">support@readimentary.app</a>
             </div>
             <div className="rounded-2xl border border-white/10 bg-black/30 p-5">
-              <span className="text-[9px] uppercase tracking-[0.18em] text-pink-400">Quick links</span>
+              <span className="text-[10px] md:text-[9px] uppercase tracking-[0.18em] text-pink-400">Quick links</span>
               <div className="mt-4 flex flex-col gap-3 text-xs text-white/55">
                 <ScrollLink to="features" containerId="landing-scroll-container" smooth duration={550} offset={-90} className="cursor-pointer hover:text-white">Features</ScrollLink>
                 <ScrollLink to="pricing" containerId="landing-scroll-container" smooth duration={550} offset={-90} className="cursor-pointer hover:text-white">Pricing</ScrollLink>
@@ -954,19 +973,19 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
       {/* Footer */}
       <footer className="order-[60] w-full border-t border-white/[0.06] bg-black px-4 md:px-6 py-8">
         <div className="max-w-7xl mx-auto grid sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr] gap-8 py-3">
-          <div><div className="flex items-center gap-3"><div className="w-6 h-6 border border-amber-500/40 flex items-center justify-center"><div className="w-2 h-2 bg-amber-500" /></div><span className="text-[10px] font-bold tracking-[0.32em] uppercase text-white/55">Readimentary</span></div><p className="mt-4 text-xs leading-6 text-white/35 max-w-xs">A local-first RSVP reader for focused PDF reading and review.</p></div>
-          <div><h3 className="text-[9px] uppercase tracking-[0.18em] text-white/30 mb-4">Product</h3><div className="flex flex-col gap-3 text-xs text-white/50"><ScrollLink to="features" containerId="landing-scroll-container" smooth duration={550} offset={-90} className="cursor-pointer hover:text-white">Features</ScrollLink><ScrollLink to="pricing" containerId="landing-scroll-container" smooth duration={550} offset={-90} className="cursor-pointer hover:text-white">Pricing</ScrollLink><button type="button" onClick={() => setShowLogin(true)} className="text-left hover:text-white">Get started</button></div></div>
-          <div><h3 className="text-[9px] uppercase tracking-[0.18em] text-white/30 mb-4">Company</h3><div className="flex flex-col gap-3 text-xs text-white/50"><ScrollLink to="about" containerId="landing-scroll-container" smooth duration={550} offset={-90} className="cursor-pointer hover:text-white">About</ScrollLink><a href="mailto:support@readimentary.app" className="hover:text-white">Contact</a></div></div>
-          <div><h3 className="text-[9px] uppercase tracking-[0.18em] text-white/30 mb-4">Support</h3><div className="flex flex-col gap-3 text-xs text-white/50"><a href="mailto:support@readimentary.app?subject=Readimentary%20Support" className="hover:text-white">Help</a><a href="mailto:support@readimentary.app?subject=Privacy%20Question" className="hover:text-white">Privacy questions</a><a href="mailto:support@readimentary.app?subject=Billing%20Question" className="hover:text-white">Billing questions</a></div></div>
+          <div><BrandLockup size={22} textClassName="text-[10px] text-white/60" /><p className="mt-4 text-xs leading-6 text-white/35 max-w-xs">A local-first RSVP reader for focused PDF reading and review.</p></div>
+          <div><h3 className="text-[10px] md:text-[9px] uppercase tracking-[0.18em] text-white/30 mb-4">Product</h3><div className="flex flex-col gap-3 text-xs text-white/50"><ScrollLink to="features" containerId="landing-scroll-container" smooth duration={550} offset={-90} className="cursor-pointer hover:text-white">Features</ScrollLink><ScrollLink to="pricing" containerId="landing-scroll-container" smooth duration={550} offset={-90} className="cursor-pointer hover:text-white">Pricing</ScrollLink><button type="button" onClick={() => setShowLogin(true)} className="text-left hover:text-white">Get started</button></div></div>
+          <div><h3 className="text-[10px] md:text-[9px] uppercase tracking-[0.18em] text-white/30 mb-4">Company</h3><div className="flex flex-col gap-3 text-xs text-white/50"><ScrollLink to="about" containerId="landing-scroll-container" smooth duration={550} offset={-90} className="cursor-pointer hover:text-white">About</ScrollLink><a href="mailto:support@readimentary.app" className="hover:text-white">Contact</a></div></div>
+          <div><h3 className="text-[10px] md:text-[9px] uppercase tracking-[0.18em] text-white/30 mb-4">Support</h3><div className="flex flex-col gap-3 text-xs text-white/50"><a href="mailto:support@readimentary.app?subject=Readimentary%20Support" className="hover:text-white">Help</a><a href="mailto:support@readimentary.app?subject=Privacy%20Question" className="hover:text-white">Privacy questions</a><a href="mailto:support@readimentary.app?subject=Billing%20Question" className="hover:text-white">Billing questions</a></div></div>
         </div>
-        <div className="max-w-7xl mx-auto mt-7 pt-5 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-3"><p className="text-[9px] text-white/25 tracking-[0.16em] uppercase">© 2026 Readimentary. All rights reserved.</p><p className="text-[8px] text-white/20 tracking-[0.16em] uppercase">RSVP reading engine</p></div>
+        <div className="max-w-7xl mx-auto mt-7 pt-5 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-3"><p className="text-[10px] md:text-[9px] text-white/25 tracking-[0.16em] uppercase">© 2026 Readimentary. All rights reserved.</p><p className="text-[10px] md:text-[8px] text-white/20 tracking-[0.16em] uppercase">RSVP reading engine</p></div>
       </footer>
 
       {/* Login Modal */}
       {showLogin && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/90 backdrop-blur-md" onClick={() => setShowLogin(false)} />
-          <div className="relative w-full max-w-md max-h-[calc(100vh-2rem)] overflow-y-auto bg-zinc-900 border border-white/10 p-6 md:p-8 shadow-2xl rounded-2xl">
+          <div className="relative w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto bg-zinc-900 border border-white/10 p-6 md:p-8 shadow-2xl rounded-2xl">
             <button
               onClick={() => setShowLogin(false)}
               className="absolute top-4 right-4 text-white/40 hover:text-white transition-colors"
@@ -988,7 +1007,7 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
                   <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.4a4.6 4.6 0 01-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.4z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1a5.8 5.8 0 01-5.4-4H3.3v2.6A10 10 0 0012 22z"/><path fill="#FBBC05" d="M6.6 14.1a6 6 0 010-4.2V7.3H3.3a10 10 0 000 9.4l3.3-2.6z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.8A9.7 9.7 0 0012 2a10 10 0 00-8.7 5.3l3.3 2.6a5.8 5.8 0 015.4-4z"/></svg>
                   Continue with Google
                 </button>
-                <div className="flex items-center gap-3 mb-6"><div className="h-px flex-1 bg-white/10"/><span className="text-[9px] uppercase tracking-[0.18em] text-white/25">or use email</span><div className="h-px flex-1 bg-white/10"/></div>
+                <div className="flex items-center gap-3 mb-6"><div className="h-px flex-1 bg-white/10"/><span className="text-[10px] md:text-[9px] uppercase tracking-[0.18em] text-white/25">or use email</span><div className="h-px flex-1 bg-white/10"/></div>
               </>
             )}
 
@@ -1057,7 +1076,7 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
             {authError && <p role="alert" className="mt-4 text-xs text-red-400 leading-relaxed">{authError}</p>}
             {socialNotice && <p role="status" className="mt-4 text-xs text-amber-400/80 leading-relaxed">{socialNotice}</p>}
 
-            <p className="mt-6 text-[9px] text-white/30 tracking-[0.12em] uppercase leading-relaxed">{accountsLive ? 'New here or returning? Use the same flow: a new email creates your free account.' : 'New here or returning? Use the same Get Started flow. Preview credentials are not verified or sent to a server.'}</p>
+            <p className="mt-6 text-[10px] md:text-[9px] text-white/30 tracking-[0.12em] uppercase leading-relaxed">{accountsLive ? 'New here or returning? Use the same flow: a new email creates your free account.' : 'New here or returning? Use the same Get Started flow. Preview credentials are not verified or sent to a server.'}</p>
           </div>
         </div>
       )}

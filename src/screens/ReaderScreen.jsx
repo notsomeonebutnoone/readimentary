@@ -28,8 +28,9 @@ export default function ReaderScreen({
   });
   const [playerHeight, setPlayerHeight] = useState(() => {
     const saved = Number(window.localStorage.getItem('readimentary-player-height'));
-    const preferred = Number.isFinite(saved) && saved >= 230 ? saved : 410;
-    return Math.max(230, Math.min(window.innerHeight * 0.7, preferred));
+    const phone = window.innerWidth < 768;
+    const preferred = Number.isFinite(saved) && saved >= 230 ? saved : (phone ? 260 : 410);
+    return Math.max(phone ? 200 : 230, Math.min(window.innerHeight * (phone ? 0.42 : 0.7), preferred));
   });
 
   const setSplit = (nextPercent) => {
@@ -68,8 +69,9 @@ export default function ReaderScreen({
   };
 
   const setPlayerSize = (nextHeight) => {
-    const maximum = Math.max(260, window.innerHeight * 0.7);
-    const clamped = Math.max(230, Math.min(maximum, nextHeight));
+    const phone = window.innerWidth < 768;
+    const maximum = Math.max(260, window.innerHeight * (phone ? 0.6 : 0.7));
+    const clamped = Math.max(phone ? 200 : 230, Math.min(maximum, nextHeight));
     setPlayerHeight(clamped);
     window.localStorage.setItem('readimentary-player-height', String(clamped));
   };
@@ -97,17 +99,17 @@ export default function ReaderScreen({
   };
 
   return (
-    <div className="h-screen flex flex-col bg-[#050505] overflow-hidden">
-      <header className="p-6 flex justify-between items-center border-b border-white/5 backdrop-blur-xl bg-white/5">
+    <div className="h-dvh flex flex-col bg-[#050505] overflow-hidden">
+      <header className="px-3 py-3 sm:p-6 flex justify-between items-center gap-2 border-b border-white/5 backdrop-blur-xl bg-white/5">
         <button
           onClick={() => navigateTo('chapters')}
           className="text-white/50 hover:text-white flex items-center gap-2 font-bold text-xs tracking-[0.2em] uppercase transition-all hover:translate-x-[-2px]"
         >
-          <ChevronLeft size={16} /> BACK
+          <ChevronLeft size={16} /> <span className="hidden sm:inline">BACK</span>
         </button>
         <div className="flex items-center gap-3 flex-1 justify-center max-w-sm min-w-0">
           <div className="flex flex-col items-center min-w-0">
-            <span className="text-[10px] text-amber-500 font-black tracking-[0.3em] uppercase mb-1">NOW READING</span>
+            <span className="text-[9px] sm:text-[10px] text-amber-500 font-black tracking-[0.3em] uppercase mb-1">NOW READING</span>
             <h4 className="text-sm font-bold truncate w-full text-center text-white tracking-[0.1em] uppercase" title={currentChapter?.title}>
               {currentChapter?.title}
             </h4>
@@ -124,7 +126,7 @@ export default function ReaderScreen({
       <div ref={splitContainerRef} className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
         {(currentBook?.pdfUrl || currentBook?.pdfData) && (
           <div
-            className="h-[48%] md:h-full w-full md:w-[var(--pdf-pane-width)] md:flex-none min-h-0 border-b md:border-b-0 border-white/5"
+            className="h-[34%] sm:h-[42%] md:h-full w-full md:w-[var(--pdf-pane-width)] md:flex-none min-h-0 border-b md:border-b-0 border-white/5"
             style={{ '--pdf-pane-width': `${pdfPanePercent}%` }}
           >
             <PDFViewer
@@ -165,11 +167,11 @@ export default function ReaderScreen({
             </div>
           </div>
 
-          <div style={{ fontSize: `${fontSize}px`, fontFamily }} className="relative z-10 w-full max-w-5xl text-center leading-none tracking-tighter px-8">
+          <div style={{ fontSize: `min(${fontSize}px, 13vw)`, fontFamily }} className="relative z-10 w-full max-w-5xl text-center leading-none tracking-tighter px-4 sm:px-8">
             {renderWord()}
           </div>
 
-          <div className="absolute bottom-8 flex gap-8 text-[10px] font-bold text-white/30 tracking-[0.2em] uppercase">
+          <div className="absolute bottom-3 sm:bottom-8 flex gap-8 text-[10px] font-bold text-white/30 tracking-[0.2em] uppercase">
             <span>WPM: {wpm}</span>
           </div>
         </main>
@@ -185,7 +187,7 @@ export default function ReaderScreen({
         tabIndex={0}
         onPointerDown={beginPlayerResize}
         onKeyDown={handlePlayerResizeKeyDown}
-        className="group relative z-40 flex h-2 flex-none cursor-row-resize items-center justify-center border-y border-white/5 bg-white/[0.03] hover:bg-amber-500/10 focus:bg-amber-500/10 focus:outline-none"
+        className="group relative z-40 flex h-4 sm:h-2 flex-none touch-none cursor-row-resize items-center justify-center border-y border-white/5 bg-white/[0.03] hover:bg-amber-500/10 focus:bg-amber-500/10 focus:outline-none"
         title="Drag to resize player"
       >
         <div className="h-px w-20 bg-white/15 transition-all group-hover:w-32 group-hover:bg-amber-400 group-focus:w-32 group-focus:bg-amber-400" />
@@ -193,7 +195,7 @@ export default function ReaderScreen({
       </div>
 
       <footer
-        className="p-5 md:p-8 bg-white/5 backdrop-blur-xl flex flex-none flex-col items-center gap-6 overflow-y-auto"
+        className="safe-bottom px-4 pt-4 sm:p-5 md:p-8 bg-white/5 backdrop-blur-xl flex flex-none flex-col items-center gap-4 sm:gap-6 overflow-y-auto overscroll-contain"
         style={{ height: `${playerHeight}px` }}
       >
         <div className="w-full max-w-4xl">
@@ -206,7 +208,7 @@ export default function ReaderScreen({
           </div>
         </div>
 
-        <div className="flex items-center gap-8">
+        <div className="flex items-center gap-6 sm:gap-8">
           <button
             onClick={() => setCurrentIndexWithTracking(currentChapter.startIndex)}
             className="p-3 text-white/50 hover:text-white hover:bg-white/10 rounded-xl transition-all border border-transparent hover:border-white/10"
@@ -217,7 +219,7 @@ export default function ReaderScreen({
 
           <button
             onClick={() => setIsPlaying(!isPlaying)}
-            className="w-20 h-20 bg-white text-black rounded-full flex items-center justify-center hover:scale-110 active:scale-95 transition-all shadow-[0_0_30px_rgba(255,255,255,0.2)] hover:shadow-[0_0_40px_rgba(255,255,255,0.3)] border-2 border-white/20"
+            className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 bg-white text-black rounded-full flex items-center justify-center hover:scale-110 active:scale-95 transition-all shadow-[0_0_30px_rgba(255,255,255,0.2)] hover:shadow-[0_0_40px_rgba(255,255,255,0.3)] border-2 border-white/20"
           >
             {isPlaying ? <Pause size={32} fill="black" /> : <Play size={32} fill="black" className="ml-1" />}
           </button>
@@ -242,7 +244,7 @@ export default function ReaderScreen({
           <p className="text-sm leading-relaxed text-white/65">{parsedContext || 'No parsed text available yet.'}</p>
         </div>
 
-        <div className="flex items-center gap-6 w-full max-w-md">
+        <div className="flex items-center gap-4 sm:gap-6 w-full max-w-md">
           <Zap size={16} className="text-amber-500 flex-shrink-0" />
           <div className="flex-1 relative h-6 flex items-center">
             <div

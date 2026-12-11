@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { query, one, dialect } from './db.mjs';
+import { useStoredSessionSecret } from './security.mjs';
 
 export const FREE_BOOK_LIMIT = 1;
 
@@ -20,6 +21,9 @@ const schema = [
   'CREATE INDEX IF NOT EXISTS books_user_id ON books(user_id)',
   `CREATE TABLE IF NOT EXISTS webhook_events (
     id TEXT PRIMARY KEY, provider TEXT NOT NULL, type TEXT, received_at BIGINT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS app_settings (
+    key TEXT PRIMARY KEY, value TEXT NOT NULL, created_at BIGINT NOT NULL
   )`
 ];
 
@@ -33,6 +37,11 @@ export function ensureSchema() {
       for (const [name, type] of [['paid_at', 'INTEGER'], ['payment_provider', 'TEXT'], ['payment_ref', 'TEXT']]) {
         if (!columns.has(name)) await query(`ALTER TABLE users ADD COLUMN ${name} ${type}`);
       }
+    }
+    if (!process.env.JWT_SECRET) {
+      await query('INSERT INTO app_settings (key,value,created_at) VALUES ($1,$2,$3) ON CONFLICT (key) DO NOTHING', ['session_secret', crypto.randomBytes(48).toString('base64url'), Date.now()]);
+      const row = await one('SELECT value FROM app_settings WHERE key = $1', ['session_secret']);
+      useStoredSessionSecret(row?.value);
     }
   })().catch((error) => { ready = null; throw error; });
   return ready;
