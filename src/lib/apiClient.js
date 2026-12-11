@@ -39,7 +39,9 @@ export const api = {
   battleCreate: (name, solo = false) => request('/api/battle', { method: 'POST', body: JSON.stringify({ name, solo }) }),
   battleGet: (id, token = '') => request(`/api/battle/${encodeURIComponent(id)}${token ? `?token=${encodeURIComponent(token)}` : ''}`),
   battleJoin: (id, name, token = '') => request(`/api/battle/${encodeURIComponent(id)}/join`, { method: 'POST', body: JSON.stringify({ name, token }) }),
-  battleSubmit: (id, token, round, text) => request(`/api/battle/${encodeURIComponent(id)}/submit`, { method: 'POST', body: JSON.stringify({ token, round, text }) }),
+  battleSubmit: (id, token, round, text, mode = 'type') => request(`/api/battle/${encodeURIComponent(id)}/submit`, { method: 'POST', body: JSON.stringify({ token, round, text, mode }) }),
+  battleClaim: (id, token, name) => request(`/api/battle/${encodeURIComponent(id)}/claim`, { method: 'POST', body: JSON.stringify({ token, name }) }),
+  battleLeaderboard: () => request('/api/battle/leaderboard'),
   battleRematch: (id, token) => request(`/api/battle/${encodeURIComponent(id)}/rematch`, { method: 'POST', body: JSON.stringify({ token }) }),
   battleStats: () => request('/api/battle/stats')
 };

@@ -45,8 +45,15 @@ const schema = [
     passage TEXT NOT NULL, host_token TEXT NOT NULL, host_name TEXT NOT NULL, guest_token TEXT, guest_name TEXT,
     started_at BIGINT, host_subs TEXT NOT NULL DEFAULT '[]', guest_subs TEXT NOT NULL DEFAULT '[]', next_id TEXT
   )`,
-  'CREATE INDEX IF NOT EXISTS battles_created_at ON battles(created_at)'
+  'CREATE INDEX IF NOT EXISTS battles_created_at ON battles(created_at)',
+  // One row per account: their best verified battle result, kept for the weekly board.
+  `CREATE TABLE IF NOT EXISTS speed_scores (
+    user_id TEXT PRIMARY KEY, name TEXT NOT NULL, best_wpm INTEGER NOT NULL, points INTEGER NOT NULL,
+    mode TEXT NOT NULL DEFAULT 'type', battle_id TEXT, updated_at BIGINT NOT NULL
+  )`,
+  'CREATE INDEX IF NOT EXISTS speed_scores_week ON speed_scores(updated_at)'
 ];
+const WEEK = 7 * 24 * 60 * 60 * 1000;
 let ready;
 const ensureBattleSchema = () => {
   ready ||= (async () => { for (const statement of schema) await query(statement); })().catch((error) => { ready = null; throw error; });
@@ -147,7 +154,7 @@ function publicState(row, now, you) {
       if (!sub) return roundView?.ended ? { missed: true } : null;
       // An opponent's score for the current round stays hidden until the round closes.
       if (role !== you && !roundView?.ended) return { submitted: true };
-      return { submitted: true, acc: sub.acc, pts: sub.pts, t: sub.t };
+      return { submitted: true, acc: sub.acc, pts: sub.pts, t: sub.t, mode: sub.m === 'v' ? 'voice' : 'type' };
     });
     const visible = rounds.map((round) => (round?.pts !== undefined ? round : null));
     return { name, rounds, ...totals(visible), bestWpm: bestWpm(visible) };
@@ -192,8 +199,13 @@ async function joinBattle(row, name) {
   return rows.length ? token : null;
 }
 
+async function rankOf(mine, since) {
+  const row = await one('SELECT COUNT(*) AS n FROM speed_scores WHERE updated_at > $1 AND (best_wpm > $2 OR (best_wpm = $2 AND points > $3))', [since, Number(mine.best_wpm), Number(mine.points)]);
+  return Number(row?.n || 0) + 1;
+}
+
 // Routes under /api/battle. Returns true when it handled the request.
-export async function handleBattle({ req, res, method, pathname, url, send, fail, readJson }) {
+export async function handleBattle({ req, res, method, pathname, url, send, fail, readJson, getUser = async () => null }) {
   if (!pathname.startsWith('/api/battle')) return false;
   await ensureBattleSchema();
   const parts = pathname.split('/').filter(Boolean).slice(2); // after 'api', 'battle'
@@ -201,6 +213,20 @@ export async function handleBattle({ req, res, method, pathname, url, send, fail
   if (method === 'GET' && parts[0] === 'stats') {
     const row = await one("SELECT COUNT(*) AS n FROM battles WHERE created_at > $1 AND status = 'playing'", [Date.now() - DAY]);
     send(res, 200, { battlesToday: Number(row?.n || 0) });
+    return true;
+  }
+
+  if (method === 'GET' && parts[0] === 'leaderboard') {
+    const since = Date.now() - WEEK;
+    const rows = await query('SELECT user_id, name, best_wpm, points, mode FROM speed_scores WHERE updated_at > $1 ORDER BY best_wpm DESC, points DESC, updated_at ASC LIMIT 10', [since]);
+    const user = await getUser().catch(() => null);
+    let you = null;
+    if (user) {
+      const mine = await one('SELECT best_wpm, points FROM speed_scores WHERE user_id = $1 AND updated_at > $2', [user.id, since]);
+      if (mine) you = { bestWpm: Number(mine.best_wpm), rank: await rankOf(mine, since) };
+    }
+    const countRow = await one('SELECT COUNT(*) AS n FROM speed_scores WHERE updated_at > $1', [since]);
+    send(res, 200, { entries: rows.map((row) => ({ name: row.name, bestWpm: Number(row.best_wpm), points: Number(row.points), mode: row.mode, you: Boolean(user && row.user_id === user.id) })), total: Number(countRow?.n || 0), you });
     return true;
   }
 
@@ -250,10 +276,36 @@ export async function handleBattle({ req, res, method, pathname, url, send, fail
       const passage = JSON.parse(row.passage);
       const acc = accuracyOf(SENTENCES[passage[round]], String(body.text || '').slice(0, MAX_TEXT));
       const t = Math.min(TYPE_WINDOW_MS, Math.max(0, now - current.flashEnd));
-      subs[round] = { acc: Math.round(acc * 1000) / 1000, t, pts: pointsFor(round, acc, t), at: now };
+      subs[round] = { acc: Math.round(acc * 1000) / 1000, t, pts: pointsFor(round, acc, t), at: now, m: body.mode === 'voice' ? 'v' : 't' };
       await query(`UPDATE battles SET ${you}_subs = $1 WHERE id = $2`, [JSON.stringify(subs), row.id]);
     }
     send(res, 200, { state: publicState(await getRow(row.id), Date.now(), you) });
+    return true;
+  }
+
+  // Put a finished battle's result on the weekly board. The score comes from the stored battle, never the client.
+  if (method === 'POST' && action === 'claim') {
+    const user = await getUser().catch(() => null);
+    if (!user) { fail(res, 401, 'UNAUTHENTICATED', 'Sign in to save your score.'); return true; }
+    const state = publicState(row, Date.now(), you);
+    if (state.status !== 'done') { fail(res, 409, 'NOT_FINISHED', 'Finish the battle first.'); return true; }
+    const me = state.players[you];
+    if (!me?.bestWpm) { send(res, 200, { saved: false }); return true; }
+    const voiceRounds = me.rounds.filter((round) => round?.mode === 'voice').length;
+    const mode = voiceRounds > me.rounds.length / 2 ? 'voice' : 'type';
+    const now = Date.now();
+    const since = now - WEEK;
+    const existing = await one('SELECT best_wpm, points, updated_at FROM speed_scores WHERE user_id = $1', [user.id]);
+    const better = !existing || Number(existing.updated_at) <= since || me.bestWpm > Number(existing.best_wpm) || (me.bestWpm === Number(existing.best_wpm) && me.points > Number(existing.points));
+    const name = cleanName(body.name || me.name, 'Reader');
+    if (better) {
+      await query(
+        'INSERT INTO speed_scores (user_id, name, best_wpm, points, mode, battle_id, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (user_id) DO UPDATE SET name = excluded.name, best_wpm = excluded.best_wpm, points = excluded.points, mode = excluded.mode, battle_id = excluded.battle_id, updated_at = excluded.updated_at',
+        [user.id, name, me.bestWpm, me.points, mode, row.id, now]
+      );
+    }
+    const mine = await one('SELECT best_wpm, points FROM speed_scores WHERE user_id = $1', [user.id]);
+    send(res, 200, { saved: true, improved: better, bestWpm: Number(mine.best_wpm), rank: await rankOf(mine, since) });
     return true;
   }
 

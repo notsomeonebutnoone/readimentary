@@ -7,6 +7,7 @@ import ReaderScreen from './screens/ReaderScreen';
 import SettingsModal from './components/app/SettingsModal';
 import UpgradeModal from './components/app/UpgradeModal';
 import { api } from './lib/apiClient';
+import { hasPendingClaim } from './lib/battleClaim';
 import { FREE_BOOK_LIMIT, isServerAccount } from './lib/plans';
 import { ensurePdfJsLoaded } from './lib/pdfEngine';
 import { parsePdfProgressively } from './lib/progressivePdfParser';
@@ -147,7 +148,7 @@ export default function App() {
           const { user: serverUser } = await api.me();
           if (cancelled) return;
           loadWorkspaceFor(serverUser);
-          if (authResult === 'success') { navigateTo('library'); return; }
+          if (authResult === 'success') { if (!hasPendingClaim()) navigateTo('library'); return; }
           if (checkoutResult === 'success') {
             if (serverUser.isPaid) { setNotice('Pro is active. Your library is now unlimited.'); return; }
             if (attempts === 0) setNotice('Payment received. Pro will switch on in a minute; refresh if it has not.');
@@ -477,6 +478,8 @@ export default function App() {
 
   const enterWorkspace = (nextUser) => {
     loadWorkspaceFor(nextUser);
+    // A guest who signed up to save a battle score stays on the page to see their rank.
+    if (hasPendingClaim()) return;
     setIsTransitioning(true);
     setTimeout(() => {
       navigateTo('library');

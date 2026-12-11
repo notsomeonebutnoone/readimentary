@@ -53,7 +53,7 @@ const DemoWindow = ({ command, chips = [], status, tone = 'amber', children }) =
 );
 
 const Step = ({ index, label, tone, title, text, checks, demo }) => (
-  <article className="grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-6 lg:gap-12 items-start py-8 md:py-12 first:pt-2 border-t border-white/[0.06] first:border-t-0">
+  <article className="grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-6 lg:gap-12 items-start py-5 md:py-8 first:pt-2 border-t border-white/[0.06] first:border-t-0">
     <div className="lg:pt-2">
       <Kicker index={index} label={label} tone={tone} />
       <h3 className="mt-3 text-[1.75rem] sm:text-3xl md:text-4xl font-bold tracking-[-0.03em] leading-[1.1] text-white">{title}</h3>
@@ -217,13 +217,13 @@ export function ReadingMath() {
   const equation = useMemo(() => paces.map((item) => ({ ...item, words: item.wpm * 10 })), []);
 
   return (
-    <section className="order-[10] w-full px-4 md:px-6 py-12 md:py-16 border-t border-white/5">
+    <section className="order-[25] w-full px-4 md:px-6 py-8 md:py-12 border-t border-white/5">
       <div className="max-w-5xl mx-auto text-center">
         <Kicker label="The math" center />
-        <h2 className="mt-3 text-3xl sm:text-4xl md:text-5xl font-bold tracking-[-0.04em] leading-[1.05] text-white">What ten minutes gets you.</h2>
+        <h2 className="mt-2 text-3xl sm:text-4xl md:text-5xl font-bold tracking-[-0.04em] leading-[1.05] text-white">What ten minutes gets you.</h2>
       </div>
 
-      <div className="max-w-6xl mx-auto mt-8 md:mt-10 flex flex-col lg:flex-row lg:items-center justify-center gap-6 lg:gap-8">
+      <div className="max-w-6xl mx-auto mt-5 md:mt-7 flex flex-col lg:flex-row lg:items-center justify-center gap-6 lg:gap-8">
         <div className="flex items-baseline justify-center gap-3 shrink-0">
           <span className="text-4xl md:text-5xl font-bold tracking-[-0.04em] text-amber-500 tabular">10 min</span>
           <span className="text-3xl text-white/30">=</span>
@@ -240,7 +240,7 @@ export function ReadingMath() {
         </div>
       </div>
 
-      <div className="max-w-3xl mx-auto mt-8 md:mt-10">
+      <div className="max-w-3xl mx-auto mt-5 md:mt-7">
         <div role="tablist" aria-label="Reading pace" className="flex flex-wrap justify-center gap-2 mb-4">
           {paces.map((item, index) => (
             <button
@@ -275,13 +275,13 @@ export function ReadingMath() {
 
 export function HowItWorks({ highlighted = false }) {
   return (
-    <section id="features" className={`order-[20] w-full px-4 md:px-6 py-12 md:py-16 border-t border-white/5 transition-colors duration-500 ${highlighted ? 'bg-amber-500/[0.03]' : ''}`}>
+    <section id="features" className={`order-[20] w-full px-4 md:px-6 py-8 md:py-12 border-t border-white/5 transition-colors duration-500 ${highlighted ? 'bg-amber-500/[0.03]' : ''}`}>
       <div className="max-w-6xl mx-auto">
         <div className="max-w-2xl">
           <Kicker label="How it works" />
-          <h2 className="mt-3 text-3xl sm:text-4xl md:text-5xl font-bold tracking-[-0.04em] leading-[1.05] text-white">From PDF to focus in four steps.</h2>
+          <h2 className="mt-2 text-3xl sm:text-4xl md:text-5xl font-bold tracking-[-0.04em] leading-[1.05] text-white">From PDF to focus in four steps.</h2>
         </div>
-        <div className="mt-4 md:mt-6">
+        <div className="mt-2 md:mt-4">
           <Step index="01" label="Import" tone="amber" title={<>Drop in a <Highlight tone="amber">PDF</Highlight>.</>}
             text="Readimentary reads the file in your browser, finds the chapters and counts every word. You can start on page one while the rest loads."
             checks={['Parsed on your device', 'Chapters found for you', 'Saved in your browser']}
@@ -310,7 +310,7 @@ export function HowItWorks({ highlighted = false }) {
 export function FinalCta({ user, onStart, Button }) {
   const [on, setOn] = useState(true);
   return (
-    <section className="order-[40] w-full px-4 md:px-6 py-14 md:py-20 border-t border-white/5">
+    <section className="order-[40] w-full px-4 md:px-6 py-10 md:py-12 border-t border-white/5">
       <div className="max-w-4xl mx-auto text-center">
         <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-[-0.04em] leading-[1.15] text-white">
           Turn{' '}

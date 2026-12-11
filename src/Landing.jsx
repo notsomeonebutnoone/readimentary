@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
-import { BookOpen, ArrowRight, Check, Zap, Shield, Mail, X, Lock, Menu, Play, Pause, RotateCcw, Swords } from 'lucide-react';
+import { BookOpen, ArrowRight, Check, Zap, Shield, Mail, X, Lock, Menu, Play, Pause, RotateCcw, Gauge } from 'lucide-react';
 import { Link as ScrollLink } from 'react-scroll';
 import { PLANS, isPro } from './lib/plans';
 import { api } from './lib/apiClient';
@@ -139,6 +139,10 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
   const [featuresHighlighted, setFeaturesHighlighted] = useState(false);
   const [activeSectionId, setActiveSectionId] = useState('hero');
   const [pastHero, setPastHero] = useState(false);
+  const [loginReason, setLoginReason] = useState('');
+  const [showEmail, setShowEmail] = useState(false);
+  const [testKey, setTestKey] = useState(0);
+  const [exitOffer, setExitOffer] = useState(false);
   const [loopCharacterIndex, setLoopCharacterIndex] = useState(0);
 
   // Sample reader state
@@ -156,6 +160,23 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
   useEffect(() => {
     if (loginRequestKey > 0) setShowLogin(true);
   }, [loginRequestKey]);
+
+  useEffect(() => { if (!showLogin) { setLoginReason(''); setShowEmail(false); } }, [showLogin]);
+  useEffect(() => { if (user) { setShowLogin(false); setExitOffer(false); } }, [user]);
+
+  // Desktop only: when the pointer heads for the tab bar, offer the free speed test once per visit.
+  useEffect(() => {
+    if (user || typeof window === 'undefined' || !window.matchMedia('(pointer: fine)').matches) return undefined;
+    const armedAt = Date.now();
+    const onOut = (event) => {
+      if (event.relatedTarget || event.clientY > 8 || Date.now() - armedAt < 8000) return;
+      try { if (sessionStorage.getItem('readimentary-exit-offer')) return; sessionStorage.setItem('readimentary-exit-offer', '1'); } catch { /* private mode */ }
+      if (document.getElementById('battle-answer') || document.querySelector('[aria-label^="Round "]')) return;
+      setExitOffer(true);
+    };
+    document.addEventListener('mouseout', onOut);
+    return () => document.removeEventListener('mouseout', onOut);
+  }, [user]);
 
   // --- Particle Data ---
   const createParticles = (count, xRange) => Array.from({ length: count }).map((_, i) => ({
@@ -399,7 +420,8 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
     return () => target.removeEventListener('scroll', onScroll);
   }, []);
 
-  const scrollToBattle = () => document.getElementById('battle')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const startSpeedTest = () => { setExitOffer(false); setMenuOpen(false); setTestKey((key) => key + 1); };
+  const openSignup = (reason = '') => { setLoginReason(reason); setShowLogin(true); };
 
   // Section mapping: character focus follows scrolling context
   useEffect(() => {
@@ -540,7 +562,7 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
 
             <div className="hidden md:flex items-center justify-center gap-10 flex-[2]">
               <NavLink targetId="features" delay="0.4s" onNavigate={highlightFeatures}>Features</NavLink>
-              <NavLink targetId="battle" delay="0.45s">Battle</NavLink>
+              <NavLink targetId="battle" delay="0.45s">Speed test</NavLink>
               <NavLink targetId="pricing" delay="0.5s">Pricing</NavLink>
               <NavLink targetId="about" delay="0.6s">About</NavLink>
             </div>
@@ -568,7 +590,7 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
           </nav>
           {menuOpen && (
             <div className="md:hidden mt-2 rounded-2xl border border-white/10 bg-[#0b0b0b]/95 backdrop-blur-xl p-2 shadow-2xl shadow-black/60 animate-scale-in">
-              {[['features', 'Features'], ['battle', 'Reading battle'], ['pricing', 'Pricing'], ['about', 'About']].map(([id, label]) => (
+              {[['battle', 'Speed test'], ['features', 'Features'], ['pricing', 'Pricing'], ['about', 'About']].map(([id, label]) => (
                 <ScrollLink key={id} to={id} containerId="landing-scroll-container" smooth duration={550} offset={-80} onClick={() => { setMenuOpen(false); if (id === 'features') highlightFeatures(); }} className="flex items-center justify-between rounded-xl px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.2em] text-white/70 hover:bg-white/5 hover:text-amber-500 cursor-pointer">
                   {label} <ArrowRight size={13} className="text-white/25" />
                 </ScrollLink>
@@ -579,27 +601,38 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
       </div>
 
       {/* Hero Section */}
-      <section id="hero" className="relative min-h-[100svh] flex flex-col items-center justify-center pt-28 md:pt-24 overflow-hidden">
+      <section id="hero" className="relative flex flex-col items-center justify-center pt-24 md:pt-28 pb-6 overflow-hidden">
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <div className="w-[min(800px,140vw)] h-[600px] bg-gradient-to-r from-pink-600/5 via-amber-600/5 to-teal-600/5 rounded-full blur-[120px] opacity-30" />
           <KineticDataOrb />
         </div>
 
-        <div className="w-full max-w-7xl px-5 md:px-6 mb-6 md:mb-10 flex flex-col items-center text-center z-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-500 text-[11px] uppercase tracking-widest mb-6">
-            <Zap size={12} /> Meet the new engine
+        <div className="w-full max-w-7xl px-5 md:px-6 mb-3 md:mb-4 flex flex-col items-center text-center z-10">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-500 text-[11px] uppercase tracking-widest mb-4">
+            <Gauge size={12} /> Free speed test · 2 minutes
           </div>
-          <h1 className="text-[2.6rem] sm:text-5xl md:text-7xl font-extrabold tracking-[-0.045em] leading-[1.08] pb-2 text-transparent bg-clip-text bg-gradient-to-br from-white via-white/90 to-white/40 mb-6">
-            Read at the speed of thought.
+          <h1 className="text-[2.6rem] sm:text-5xl md:text-7xl font-extrabold tracking-[-0.045em] leading-[1.05] pb-2 text-transparent bg-clip-text bg-gradient-to-br from-white via-white/90 to-white/40 mb-3">
+            Read more in less time.
           </h1>
           <p className="max-w-2xl text-white/60 text-base md:text-lg leading-relaxed">
-            Upload a PDF, choose a pace, and read one word at a time. Chapters and progress are saved automatically.
+            Readimentary flashes your PDFs one word at a time at the pace you pick, up to 900 words a minute. See where you start with a free two-minute test.
           </p>
+          <div className="mt-5 flex flex-col sm:flex-row items-center gap-3 sm:gap-5">
+            {user ? (
+              <ReadimentaryButton onClick={onEnter}><BookOpen size={18} /> Open your library <ArrowRight size={18} /></ReadimentaryButton>
+            ) : (
+              <ReadimentaryButton onClick={startSpeedTest}><Gauge size={18} /> Test my reading speed <ArrowRight size={18} /></ReadimentaryButton>
+            )}
+            <button type="button" onClick={() => (user ? startSpeedTest() : openSignup())} className="group inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.2em] text-white/55 hover:text-white transition-colors">
+              {user ? <><Gauge size={15} /> Take the speed test</> : <><BookOpen size={15} /> Or start reading free</>} <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
+            </button>
+          </div>
+          {!user && <p className="mt-3 text-[12px] text-white/40 text-center">No sign-up for the test · Free plan, no card · Your PDFs stay on your device</p>}
         </div>
 
-        <div className="relative mb-10 md:mb-12 w-full max-w-7xl px-4 md:px-6 flex flex-col lg:flex-row items-center justify-center gap-4 md:gap-10">
+        <div className="relative w-full max-w-7xl px-4 md:px-6 flex flex-col lg:flex-row items-center justify-center gap-2 md:gap-8">
           <div
-            className="crew-stage relative w-full max-w-[700px] h-[280px] min-[400px]:h-[320px] sm:h-[400px] md:h-[500px] flex justify-center items-center"
+            className="crew-stage relative w-full max-w-[700px] h-[230px] min-[400px]:h-[260px] sm:h-[340px] md:h-[420px] flex justify-center items-center"
             style={{ transform: `translate(${(mousePos.x - 0.5) * 12}px, ${(mousePos.y - 0.5) * 8}px)` }}
           >
             <div
@@ -674,20 +707,9 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
           </div>
         </div>
 
-        <div className="flex flex-col items-center gap-4 mb-12 px-4">
-          <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
-            <ReadimentaryButton onClick={() => (user ? onEnter() : setShowLogin(true))}>
-              <BookOpen size={18} /> {user ? 'Open your library' : 'Start reading free'}<ArrowRight size={18} />
-            </ReadimentaryButton>
-            <button type="button" onClick={scrollToBattle} className="group inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.2em] text-pink-300/90 hover:text-pink-200 transition-colors">
-              <Swords size={15} /> Challenge a friend <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
-            </button>
-          </div>
-          {!user && <p className="text-[12px] text-white/40 text-center">Free to start · No card needed · Your PDFs stay on your device</p>}
-        </div>
       </section>
 
-      <div className="w-full border-y border-white/10 bg-white/[0.02] py-5 backdrop-blur-sm overflow-hidden">
+      <div className="w-full border-y border-white/10 bg-white/[0.02] py-3 backdrop-blur-sm overflow-hidden">
         <div className="marquee-track text-[11px] font-mono text-white/40 uppercase tracking-widest">
           {[false, true].map((hidden) => (
             <div key={String(hidden)} className="marquee-group" aria-hidden={hidden || undefined}>
@@ -701,11 +723,11 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
       </div>
 
       {/* --- PRICING SECTION --- */}
-      <section id="pricing" className="order-[30] w-full py-12 md:py-16 px-4 md:px-6 max-w-[1440px] mx-auto border-t border-white/5">
-        <div className="max-w-4xl mx-auto text-center mb-8">
+      <section id="pricing" className="order-[30] w-full py-8 md:py-12 px-4 md:px-6 max-w-[1440px] mx-auto border-t border-white/5">
+        <div className="max-w-4xl mx-auto text-center mb-5">
           <p className="font-mono text-[12px] tracking-[0.18em] uppercase text-white/40">Pricing</p>
           <h2 className="mt-3 text-3xl sm:text-4xl md:text-5xl font-bold tracking-[-0.04em] leading-[1.05] text-white">Start free. Pay once for Pro.</h2>
-          <p className="mt-3 text-[15px] md:text-base text-white/50">No subscription. Try it on a real book first.</p>
+          <p className="mt-2 text-[15px] md:text-base text-white/50">No subscription. Try it on a real book first.</p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 max-w-4xl mx-auto items-stretch">
           {[
@@ -726,7 +748,7 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
                 color={plan.color}
                 fullWidth
                 onClick={() => {
-                  if (!user) return setShowLogin(true);
+                  if (!user) return openSignup(plan.key === 'pro' ? 'pro' : '');
                   if (plan.key === 'pro' && !isPro(user)) return onUpgrade();
                   return onEnter();
                 }}
@@ -743,9 +765,9 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
       <FinalCta user={user} Button={ReadimentaryButton} onStart={() => (user ? onEnter() : setShowLogin(true))} />
 
       <ReadingMath />
-      <BattleArena user={user} onStart={() => (user ? onEnter() : setShowLogin(true))} />
+      <BattleArena user={user} onStart={() => (user ? onEnter() : openSignup())} onSignup={openSignup} testRequestKey={testKey} />
 
-      <section id="about" className="order-[58] w-full border-t border-white/[0.06] px-4 md:px-6 py-10 md:py-12">
+      <section id="about" className="order-[58] w-full border-t border-white/[0.06] px-4 md:px-6 py-8 md:py-10">
         <div className="max-w-7xl mx-auto grid lg:grid-cols-[1.35fr_1fr] gap-8 lg:gap-14 items-start">
           <div>
             <div className="text-[11px] tracking-[0.24em] uppercase text-amber-500/80 font-bold mb-5">About Readimentary</div>
@@ -784,14 +806,31 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
 
       {/* Mobile action bar: keeps the next step in reach once the hero has scrolled away */}
       {!user && (
-        <div className={`md:hidden fixed inset-x-0 bottom-0 z-[90] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 bg-gradient-to-t from-black via-black/90 to-transparent transition-all duration-300 ${pastHero && !showLogin && !menuOpen ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0 pointer-events-none'}`}>
+        <div className={`md:hidden fixed inset-x-0 bottom-0 z-[90] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 bg-gradient-to-t from-black via-black/90 to-transparent transition-all duration-300 ${pastHero && !showLogin && !menuOpen && !exitOffer ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0 pointer-events-none'}`}>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => setShowLogin(true)} className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 text-black px-4 py-3.5 text-[13px] font-bold tracking-[0.04em]">
+            <button type="button" onClick={() => openSignup()} className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 text-black px-4 py-3.5 text-[13px] font-bold tracking-[0.04em]">
               <BookOpen size={16} /> Start reading free
             </button>
-            <button type="button" onClick={scrollToBattle} aria-label="Go to the reading battle" className="inline-flex items-center justify-center gap-2 rounded-xl border border-pink-400/40 bg-pink-400/10 text-pink-200 px-4 py-3.5 text-[13px] font-bold">
-              <Swords size={16} /> Battle
+            <button type="button" onClick={startSpeedTest} className="inline-flex items-center justify-center gap-2 rounded-xl border border-pink-400/40 bg-pink-400/10 text-pink-200 px-4 py-3.5 text-[13px] font-bold">
+              <Gauge size={16} /> Speed test
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Exit offer: shown once per visit on desktop, only the free test, nothing invented */}
+      {exitOffer && !showLogin && (
+        <div className="fixed inset-0 z-[190] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={() => setExitOffer(false)} />
+          <div role="dialog" aria-modal="true" aria-labelledby="exit-title" className="animate-scale-in relative w-full max-w-md rounded-3xl border border-white/10 bg-[#0e0e0e] p-6 md:p-7 shadow-2xl">
+            <button onClick={() => setExitOffer(false)} className="absolute top-3 right-3 w-9 h-9 flex items-center justify-center rounded-full text-white/40 hover:text-white hover:bg-white/5" aria-label="Close"><X size={18} /></button>
+            <div className="inline-flex items-center gap-2 rounded-full border border-pink-400/25 bg-pink-400/10 px-3 py-1 text-[11px] uppercase tracking-widest text-pink-300"><Gauge size={12} /> Before you go</div>
+            <h2 id="exit-title" className="mt-3 text-2xl font-bold tracking-[-0.03em] text-white">How fast do you read?</h2>
+            <p className="mt-2 text-[14px] leading-relaxed text-white/60">Most adults read about 240 words a minute. Take the two-minute test and see where you land. No sign-up.</p>
+            <div className="mt-5 flex flex-col sm:flex-row gap-2.5">
+              <button type="button" onClick={startSpeedTest} className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 text-black px-5 py-3 text-[13px] font-bold hover:bg-amber-400"><Gauge size={15} /> Take the test</button>
+              <button type="button" onClick={() => setExitOffer(false)} className="rounded-xl border border-white/15 px-5 py-3 text-[13px] font-bold text-white/70 hover:border-white/30">Not now</button>
+            </div>
           </div>
         </div>
       )}
@@ -809,10 +848,14 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
               <X size={20} />
             </button>
 
-            <div className="mb-8">
-              <h2 id="login-title" className="text-xl font-bold tracking-[0.2em] text-amber-500 uppercase">Get started</h2>
-              <p className="text-[11px] text-white/40 tracking-[0.15em] uppercase mt-3">
-                Sign in or create your free account
+            <div className="mb-6 pr-8">
+              <h2 id="login-title" className="text-xl font-bold tracking-[0.2em] text-amber-500 uppercase">{loginReason === 'score' ? 'Save your score' : loginReason === 'pro' ? 'Get Pro' : 'Start reading free'}</h2>
+              <p className="text-[13px] text-white/55 mt-2 leading-relaxed">
+                {loginReason === 'score'
+                  ? 'Create your free account and your score goes on this week\'s board. No card needed.'
+                  : loginReason === 'pro'
+                    ? 'Sign in first, then checkout opens. New here? This creates your account.'
+                    : 'Free account, one book at a time, no card needed. New or returning, it is the same button.'}
               </p>
             </div>
 
@@ -822,11 +865,12 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
                   <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.4a4.6 4.6 0 01-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.4z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1a5.8 5.8 0 01-5.4-4H3.3v2.6A10 10 0 0012 22z"/><path fill="#FBBC05" d="M6.6 14.1a6 6 0 010-4.2V7.3H3.3a10 10 0 000 9.4l3.3-2.6z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.8A9.7 9.7 0 0012 2a10 10 0 00-8.7 5.3l3.3 2.6a5.8 5.8 0 015.4-4z"/></svg>
                   Continue with Google
                 </button>
-                <div className="flex items-center gap-3 mb-6"><div className="h-px flex-1 bg-white/10"/><span className="text-[11px] uppercase tracking-[0.18em] text-white/25">or use email</span><div className="h-px flex-1 bg-white/10"/></div>
+                {!showEmail && <button type="button" onClick={() => setShowEmail(true)} className="w-full text-center text-[12px] text-white/45 hover:text-white/75 underline-offset-4 hover:underline">Use email instead</button>}
+                {showEmail && <div className="flex items-center gap-3 mb-6"><div className="h-px flex-1 bg-white/10"/><span className="text-[11px] uppercase tracking-[0.18em] text-white/25">or use email</span><div className="h-px flex-1 bg-white/10"/></div>}
               </>
             )}
 
-            <form onSubmit={handleEmailLogin} className="space-y-4">
+            {(showEmail || !authProviders?.google) && <form onSubmit={handleEmailLogin} className="space-y-4">
               <div className="space-y-2">
                 <label htmlFor="email" className="text-[11px] text-white/50 tracking-[0.2em] uppercase font-bold">
                   Email
@@ -886,12 +930,12 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
                 </button>
                 <div className="absolute inset-0 border border-amber-500/10 translate-x-1.5 translate-y-1.5 z-0 transition-transform duration-300 group-hover:translate-x-2 group-hover:translate-y-2" />
               </div>
-            </form>
+            </form>}
 
             {authError && <p role="alert" className="mt-4 text-xs text-red-400 leading-relaxed">{authError}</p>}
             {socialNotice && <p role="status" className="mt-4 text-xs text-amber-400/80 leading-relaxed">{socialNotice}</p>}
 
-            <p className="mt-6 text-[11px] text-white/30 tracking-[0.12em] uppercase leading-relaxed">{accountsLive ? 'New here or returning? Use the same flow: a new email creates your free account.' : 'New here or returning? Use the same Get Started flow. Preview credentials are not verified or sent to a server.'}</p>
+            {(showEmail || !authProviders?.google) && <p className="mt-6 text-[11px] text-white/30 tracking-[0.12em] uppercase leading-relaxed">{accountsLive ? 'New here or returning? Use the same flow: a new email creates your free account.' : 'New here or returning? Use the same Get Started flow. Preview credentials are not verified or sent to a server.'}</p>}
           </div>
         </div>
       )}

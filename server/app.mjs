@@ -63,7 +63,7 @@ export async function handle(req, res) {
     if (process.env.VERCEL && dialect === 'sqlite') return fail(res, 503, 'ACCOUNTS_NOT_CONFIGURED', 'Accounts are not set up on this deployment yet.');
     if (method === 'GET' && pathname === '/api/auth/providers') return send(res, 200, { providers: { email: true, google: googleEnabled() } });
     await ensureSchema();
-    if (await handleBattle({ req, res, method, pathname, url, send, fail, readJson })) return;
+    if (await handleBattle({ req, res, method, pathname, url, send, fail, readJson, getUser: () => currentUser(req) })) return;
 
     if (method === 'GET' && pathname === '/api/auth/me') { const user = await currentUser(req); return user ? send(res, 200, { user: publicUser(user) }) : fail(res, 401, 'UNAUTHENTICATED', 'No active session.'); }
     if (method === 'POST' && (pathname === '/api/auth/register' || pathname === '/api/auth/login')) {
