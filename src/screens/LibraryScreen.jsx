@@ -1,5 +1,6 @@
 import React from 'react';
-import { Upload, Loader2, Book, Trash2, ArrowRight, LayoutDashboard } from 'lucide-react';
+import { Upload, Loader2, Book, Trash2, ArrowRight, LayoutDashboard, Zap } from 'lucide-react';
+import { FREE_BOOK_LIMIT, isPro, isServerAccount } from '../lib/plans';
 import ReadimentaryButton from '../components/app/ReadimentaryButton';
 
 export default function LibraryScreen({
@@ -12,8 +13,12 @@ export default function LibraryScreen({
   onFileUpload,
   library,
   onBookClick,
-  onDeleteBook
+  onDeleteBook,
+  user = null,
+  onUpgrade = () => {}
 }) {
+  const showPlan = isServerAccount(user);
+  const pro = isPro(user);
   return (
     <div className={`min-h-screen bg-[#050505] transition-opacity duration-400 ${isTransitioning ? 'opacity-0' : 'opacity-100'}`}>
       <div className="max-w-7xl mx-auto px-6 py-20">
@@ -23,6 +28,13 @@ export default function LibraryScreen({
               <div className="w-2 h-2 bg-amber-500" />
             </div>
             <span className="text-[11px] font-bold tracking-[0.4em] uppercase hidden sm:block text-white">READIMENTARY</span>
+            {showPlan && (pro ? (
+              <span className="ml-3 rounded-full border border-teal-500/30 bg-teal-500/10 px-3 py-1 text-[9px] font-bold uppercase tracking-[0.18em] text-teal-300">Pro</span>
+            ) : (
+              <button onClick={onUpgrade} className="ml-3 inline-flex items-center gap-2 rounded-full border border-teal-500/30 bg-teal-500/10 px-3 py-1 text-[9px] font-bold uppercase tracking-[0.18em] text-teal-300 hover:bg-teal-500/20 transition-colors" title="Upgrade to Pro">
+                <Zap size={11} /> Free · {Math.min(library.length, FREE_BOOK_LIMIT)}/{FREE_BOOK_LIMIT} book · Upgrade
+              </button>
+            ))}
           </div>
 
           <div className="flex items-center gap-4">

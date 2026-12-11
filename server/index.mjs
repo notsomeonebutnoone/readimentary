@@ -1,7 +1,8 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { URL, URLSearchParams } from 'node:url';
-import { db, publicUser, findOrCreateOAuthUser } from './database.mjs';
+import { db, publicUser, findOrCreateOAuthUser, FREE_BOOK_LIMIT, markUserPaid, recordWebhookEvent } from './database.mjs';
+import { billingEnabled, billingProvider, createCheckout, verifyStandardWebhook } from './billing.mjs';
 import { hashPassword, signJwt, verifyJwt, verifyPassword, verifyStripeSignature } from './security.mjs';
 
 const port = Number(process.env.API_PORT || 8787);
@@ -36,17 +37,6 @@ const currentUser = (req) => {
 };
 const requireUser = (req, res) => { const user = currentUser(req); if (!user) send(res, 401, { error: { code: 'UNAUTHENTICATED', message: 'Sign in to continue.' } }); return user; };
 const issueSession = (res, user) => send(res, 200, { user: publicUser(user) }, { 'Set-Cookie': cookie(signJwt({ sub: user.id })) });
-
-async function stripeRequest(pathname, params) {
-  if (!process.env.STRIPE_SECRET_KEY) throw new Error('Stripe is not configured.');
-  const response = await fetch(`https://api.stripe.com/v1/${pathname}`, {
-    method: 'POST', headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(params)
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error?.message || 'Stripe request failed.');
-  return data;
-}
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, apiUrl);
@@ -103,27 +93,47 @@ const server = http.createServer(async (req, res) => {
         try {
         const freshUser = db.prepare('SELECT * FROM users WHERE id=?').get(user.id);
         const count=db.prepare('SELECT COUNT(*) count FROM books WHERE user_id=?').get(user.id).count;
-        if(count>=1 && !freshUser.is_paid) { db.exec('ROLLBACK'); return false; }
+        if(count>=FREE_BOOK_LIMIT && !freshUser.is_paid) { db.exec('ROLLBACK'); return false; }
         db.prepare('INSERT INTO books (id,user_id,title,status,total_pages,created_at) VALUES (?,?,?,?,?,?)').run(id,user.id,body.title||'Untitled','processing',body.totalPages||0,Date.now());
         db.exec('COMMIT');
         return true;
         } catch (error) { db.exec('ROLLBACK'); throw error; }
       };
-      if (!reserve()) return send(res,402,{error:{code:'PAYMENT_REQUIRED',message:'Free accounts include one book. Upgrade to add another.'}});
+      if (!reserve()) return send(res,402,{error:{code:'PAYMENT_REQUIRED',message:'The free plan holds one book at a time. Upgrade to Pro for an unlimited library.'}});
       return send(res,201,{book:{id,title:body.title,status:'processing'}});
     }
     if (req.method === 'PATCH' && url.pathname.startsWith('/api/books/')) { const user=requireUser(req,res); if(!user)return; const id=url.pathname.split('/').pop(); const b=JSON.parse((await readBody(req)).toString()||'{}'); db.prepare('UPDATE books SET status=?,total_words=?,parsed_pages=?,total_pages=? WHERE id=? AND user_id=?').run(b.status||'processing',b.totalWords||0,b.parsedPages||0,b.totalPages||0,id,user.id); return send(res,200,{ok:true}); }
     if (req.method === 'DELETE' && url.pathname.startsWith('/api/books/')) { const user=requireUser(req,res); if(!user)return; db.prepare('DELETE FROM books WHERE id=? AND user_id=?').run(url.pathname.split('/').pop(),user.id); return send(res,200,{ok:true}); }
+    if (req.method === 'GET' && url.pathname === '/api/billing/config') return send(res, 200, { provider: billingProvider(), enabled: billingEnabled(), freeBookLimit: FREE_BOOK_LIMIT });
     if (req.method === 'POST' && url.pathname === '/api/billing/checkout') {
       const user=requireUser(req,res); if(!user)return;
-      if (user.is_paid) return send(res,409,{error:{code:'ALREADY_PAID',message:'Lifetime access is already active.'}});
-      const lineItem = process.env.STRIPE_PRICE_ID
-        ? {'line_items[0][price]':process.env.STRIPE_PRICE_ID}
-        : {'line_items[0][price_data][currency]':'usd','line_items[0][price_data][unit_amount]':'1000','line_items[0][price_data][product_data][name]':'Readimentary Lifetime Access'};
-      const session=await stripeRequest('checkout/sessions',{'mode':'payment',...lineItem,'line_items[0][quantity]':'1','success_url':`${appUrl}?checkout=success`,'cancel_url':`${appUrl}?checkout=cancelled`,'client_reference_id':user.id,'customer_email':user.email,'metadata[user_id]':user.id});
-      return send(res,200,{url:session.url});
+      if (user.is_paid) return send(res,409,{error:{code:'ALREADY_PAID',message:'Pro is already active on this account.'}});
+      try { return send(res,200,{url:await createCheckout(user, appUrl)}); }
+      catch (error) { if (error.code) return send(res,error.status||400,{error:{code:error.code,message:error.message}}); throw error; }
     }
-    if (req.method === 'POST' && ['/api/webhooks/stripe','/api/stripe/webhook'].includes(url.pathname)) { const raw=(await readBody(req)).toString(); if(!verifyStripeSignature(raw,req.headers['stripe-signature'],process.env.STRIPE_WEBHOOK_SECRET)) return send(res,400,{error:{code:'INVALID_SIGNATURE',message:'Invalid Stripe signature.'}}); const event=JSON.parse(raw); if(['checkout.session.completed','invoice.paid'].includes(event.type)){const object=event.data.object; const userId=object.client_reference_id||object.metadata?.user_id; if(userId)db.prepare('UPDATE users SET is_paid=1,stripe_customer_id=COALESCE(?,stripe_customer_id) WHERE id=?').run(object.customer||null,userId);} return send(res,200,{received:true}); }
+    if (req.method === 'POST' && url.pathname === '/api/webhooks/dodo') {
+      const raw=(await readBody(req)).toString();
+      if(!verifyStandardWebhook(raw,req.headers,process.env.DODO_PAYMENTS_WEBHOOK_KEY)) return send(res,400,{error:{code:'INVALID_SIGNATURE',message:'Invalid webhook signature.'}});
+      const event=JSON.parse(raw);
+      if(!recordWebhookEvent(req.headers['webhook-id'],'dodo',event.type)) return send(res,200,{received:true,duplicate:true});
+      if(event.type==='payment.succeeded'){
+        const data=event.data||{};
+        const paidUser=markUserPaid({userId:data.metadata?.user_id,email:data.customer?.email,provider:'dodo',reference:data.payment_id});
+        if(!paidUser) console.warn('Dodo payment.succeeded did not match a user', data.payment_id);
+      }
+      return send(res,200,{received:true});
+    }
+    if (req.method === 'POST' && ['/api/webhooks/stripe','/api/stripe/webhook'].includes(url.pathname)) {
+      const raw=(await readBody(req)).toString();
+      if(!verifyStripeSignature(raw,req.headers['stripe-signature'],process.env.STRIPE_WEBHOOK_SECRET)) return send(res,400,{error:{code:'INVALID_SIGNATURE',message:'Invalid Stripe signature.'}});
+      const event=JSON.parse(raw);
+      if(!recordWebhookEvent(event.id,'stripe',event.type)) return send(res,200,{received:true,duplicate:true});
+      if(['checkout.session.completed','invoice.paid'].includes(event.type)){
+        const object=event.data.object;
+        markUserPaid({userId:object.client_reference_id||object.metadata?.user_id,email:object.customer_details?.email||object.customer_email,provider:'stripe',reference:object.id,customerId:object.customer||null});
+      }
+      return send(res,200,{received:true});
+    }
     return send(res,404,{error:{code:'NOT_FOUND',message:'Route not found.'}});
   } catch (error) { console.error(error); return send(res,500,{error:{code:'INTERNAL_ERROR',message:error.message||'Unexpected server error.'}}); }
 });

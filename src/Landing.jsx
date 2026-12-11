@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { BookOpen, ArrowRight, Check, Zap, Shield, HelpCircle, User, X, Lock, Globe, Cpu, Menu, Play, Pause, RotateCcw, Gauge, Layers3, ScanLine, Database, Activity, FileText, Eye } from 'lucide-react';
 import { Link as ScrollLink } from 'react-scroll';
+import { PLANS, isPro } from './lib/plans';
 
 const TechnicalGrid = () => (
   <svg className="absolute inset-0 w-full h-full opacity-[0.13] pointer-events-none" viewBox="0 0 900 520" preserveAspectRatio="none" aria-hidden="true">
@@ -153,7 +154,8 @@ const ReadimentaryButton = ({ children, onClick, onMouseEnter, onMouseLeave, col
   );
 };
 
-export default function Landing({ onEnter = () => {}, onEmailAuth = async () => {}, user = null, authError = '', loginRequestKey = 0 }) {
+export default function Landing({ onEnter = () => {}, onEmailAuth = async () => {}, onUpgrade = () => {}, authProviders = null, user = null, authError = '', loginRequestKey = 0 }) {
+  const accountsLive = Boolean(authProviders);
   const containerRef = useRef(null);
   const mainFigureRef = useRef(null);
   const backFigureRef = useRef(null);
@@ -504,7 +506,12 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
   };
 
   const handleSocialLogin = (provider) => {
-    setSocialNotice(`${provider} authentication will be enabled when production accounts are connected.`);
+    const key = provider.toLowerCase();
+    if (authProviders?.[key]) {
+      window.location.assign(`${import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:8787' : window.location.origin)}/api/auth/oauth/${key}`);
+      return;
+    }
+    setSocialNotice(`${provider} sign-in is not available yet. Use email for now.`);
   };
 
   const highlightFeatures = () => {
@@ -689,28 +696,34 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
 
       {/* --- PRICING SECTION --- */}
       <section id="pricing" className="order-[30] w-full py-10 md:py-12 px-4 md:px-6 max-w-[1440px] mx-auto border-t border-white/5">
-        <SectionHeader title="Pricing" subtitle="Simple monthly plans · cancel anytime" />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 max-w-7xl mx-auto items-stretch">
+        <SectionHeader title="Pricing" subtitle="Start free · pay once for Pro" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-w-4xl mx-auto items-stretch">
           {[
-            { name: 'Individual', price: 15, color: 'amber', description: 'For regular reading.', features: ['Unlimited PDFs', 'RSVP reader', 'Chapter progress'] },
-            { name: 'Pro', price: 29, color: 'teal', recommended: true, description: 'For daily power users.', features: ['Everything in Individual', 'Reading analytics', 'Priority support'] },
-            { name: 'Team', price: 79, color: 'pink', description: 'For up to 5 readers.', features: ['Everything in Pro', '5 user seats', 'Shared billing'] }
+            { ...PLANS.free, key: 'free', color: 'amber', cta: 'Start reading free' },
+            { ...PLANS.pro, key: 'pro', color: 'teal', recommended: true, cta: isPro(user) ? 'Pro is active' : `Get Pro · ${PLANS.pro.price}` }
           ].map((plan) => (
-            <article key={plan.name} className={`relative rounded-3xl border p-6 md:p-7 flex flex-col bg-white/[0.025] ${plan.recommended ? 'border-teal-500/45 shadow-[0_0_60px_rgba(45,212,191,0.07)]' : 'border-white/10'}`}>
+            <article key={plan.key} className={`relative rounded-3xl border p-6 md:p-7 flex flex-col bg-white/[0.025] ${plan.recommended ? 'border-teal-500/45 shadow-[0_0_60px_rgba(45,212,191,0.07)]' : 'border-white/10'}`}>
               <div className="flex items-center justify-between mb-5">
                 <span className="text-[9px] font-mono tracking-[0.18em] text-white/45">{plan.name.toUpperCase()}</span>
-                {plan.recommended && <span className="rounded-full border border-teal-500/25 bg-teal-500/10 px-3 py-1 text-[8px] uppercase tracking-[0.16em] text-teal-400">Recommended</span>}
+                {plan.badge && <span className="rounded-full border border-teal-500/25 bg-teal-500/10 px-3 py-1 text-[8px] uppercase tracking-[0.16em] text-teal-400">{plan.badge}</span>}
               </div>
-              <div className="flex items-end gap-2"><span className="text-6xl font-black tracking-[-0.06em] text-white">${plan.price}</span><span className="text-[9px] uppercase tracking-[0.16em] text-white/35 mb-3">/ month</span></div>
+              <div className="flex items-end gap-2"><span className="text-6xl font-black tracking-[-0.06em] text-white">{plan.price}</span><span className="text-[9px] uppercase tracking-[0.16em] text-white/35 mb-3">{plan.cadence}</span></div>
               <p className="text-sm text-white/50 mt-4 mb-5">{plan.description}</p>
               <ul className="space-y-3 mb-6 flex-1">
                 {plan.features.map((feature) => <li key={feature} className="flex items-center gap-3 text-xs text-white/65"><Check size={14} className="text-amber-500" />{feature}</li>)}
               </ul>
-              <ReadimentaryButton fullWidth color={plan.color} onClick={() => user ? onEnter() : setShowLogin(true)}>Choose {plan.name}</ReadimentaryButton>
+              <ReadimentaryButton
+                color={plan.color}
+                onClick={() => {
+                  if (!user) return setShowLogin(true);
+                  if (plan.key === 'pro' && !isPro(user)) return onUpgrade();
+                  return onEnter();
+                }}
+              >{plan.cta}</ReadimentaryButton>
             </article>
           ))}
         </div>
-        <p className="mt-4 text-center text-[10px] uppercase tracking-[0.14em] text-white/30">Annual billing will include a 20% discount. Checkout is coming next.</p>
+        <p className="mt-4 text-center text-[10px] uppercase tracking-[0.14em] text-white/30">One-time payment · taxes calculated at checkout · PDFs never leave your device</p>
       </section>
 
       <section className="order-[40] w-full relative py-10 md:py-12 px-4 md:px-6 max-w-[1440px] mx-auto overflow-hidden">
@@ -1027,7 +1040,7 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
                   />
                   Remember me
                 </label>
-                <span className="text-white/25">Local preview mode</span>
+                <span className="text-white/25">{accountsLive ? 'Secure account' : 'Local preview mode'}</span>
               </div>
 
               <div className="relative inline-block group w-full pt-2">
@@ -1045,7 +1058,7 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
             {authError && <p role="alert" className="mt-4 text-xs text-red-400 leading-relaxed">{authError}</p>}
             {socialNotice && <p role="status" className="mt-4 text-xs text-amber-400/80 leading-relaxed">{socialNotice}</p>}
 
-            <p className="mt-6 text-[9px] text-white/30 tracking-[0.12em] uppercase leading-relaxed">New here or returning? Use the same Get Started flow. Preview credentials are not verified or sent to a server.</p>
+            <p className="mt-6 text-[9px] text-white/30 tracking-[0.12em] uppercase leading-relaxed">{accountsLive ? 'New here or returning? Use the same flow: a new email creates your free account.' : 'New here or returning? Use the same Get Started flow. Preview credentials are not verified or sent to a server.'}</p>
           </div>
         </div>
       )}

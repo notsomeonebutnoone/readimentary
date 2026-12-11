@@ -5,6 +5,9 @@ import DashboardScreen from './screens/DashboardScreen';
 import ChaptersScreen from './screens/ChaptersScreen';
 import ReaderScreen from './screens/ReaderScreen';
 import SettingsModal from './components/app/SettingsModal';
+import UpgradeModal from './components/app/UpgradeModal';
+import { api } from './lib/apiClient';
+import { FREE_BOOK_LIMIT, isServerAccount } from './lib/plans';
 import { ensurePdfJsLoaded } from './lib/pdfEngine';
 import { parsePdfProgressively } from './lib/progressivePdfParser';
 import { savePdfBlob, loadPdfBlob, deletePdfBlob } from './lib/pdfBlobStore';
@@ -36,6 +39,9 @@ export default function App() {
   const [authError, setAuthError] = useState('');
   const [authStatus, setAuthStatus] = useState('unauthenticated');
   const [loginRequestKey, setLoginRequestKey] = useState(0);
+  const [authProviders, setAuthProviders] = useState(null);
+  const [upgradeState, setUpgradeState] = useState({ open: false, reason: '' });
+  const [notice, setNotice] = useState('');
 
   const [wpm, setWpm] = useState(350);
   const [fontSize, setFontSize] = useState(56);
@@ -102,6 +108,61 @@ export default function App() {
   useEffect(() => {
     window.history.replaceState({ screen: 'home' }, '', window.location.pathname);
   }, []);
+
+  const openUpgrade = (reason = '') => setUpgradeState({ open: true, reason });
+
+  const loadWorkspaceFor = (nextUser) => {
+    setUser(nextUser);
+    setAuthStatus('authenticated');
+    userIdRef.current = nextUser.id;
+    const localLibrary = loadLibrary(nextUser.id);
+    setLibrary(localLibrary);
+    setReadingStats(loadAnalytics(nextUser.id));
+    if (isServerAccount(nextUser)) {
+      // Free a server-side slot for any book that no longer exists on this device.
+      const localIds = new Set(localLibrary.map((book) => book.id));
+      api.listBooks()
+        .then(({ books }) => Promise.all(books.filter((book) => !localIds.has(book.id)).map((book) => api.deleteBook(book.id))))
+        .catch(() => {});
+    }
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    const params = new URLSearchParams(window.location.search);
+    const checkoutResult = params.get('checkout');
+    if (params.has('checkout') || params.has('auth')) window.history.replaceState({ screen: 'home' }, '', window.location.pathname);
+
+    api.providers().then(({ providers }) => { if (!cancelled) setAuthProviders(providers); }).catch(() => {});
+
+    const restore = async () => {
+      let attempts = checkoutResult === 'success' ? 6 : 1;
+      while (attempts > 0 && !cancelled) {
+        attempts -= 1;
+        try {
+          const { user: serverUser } = await api.me();
+          if (cancelled) return;
+          loadWorkspaceFor(serverUser);
+          if (checkoutResult === 'success') {
+            if (serverUser.isPaid) { setNotice('Pro is active. Your library is now unlimited.'); return; }
+            if (attempts === 0) setNotice('Payment received. Pro will switch on in a minute; refresh if it has not.');
+          } else return;
+        } catch {
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+      }
+    };
+    restore();
+    if (checkoutResult === 'cancelled') setNotice('Checkout cancelled. You have not been charged.');
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (!notice) return;
+    const id = setTimeout(() => setNotice(''), 6000);
+    return () => clearTimeout(id);
+  }, [notice]);
 
   useEffect(() => {
     const onPopState = (event) => {
@@ -250,14 +311,27 @@ export default function App() {
     }
     const file = e.target.files?.[0];
     if (!file) return;
+    const bookId = crypto.randomUUID?.() || Date.now().toString();
+    const title = file.name.replace(/\.pdf$/i, '');
+    if (isServerAccount(user)) {
+      try {
+        await api.registerBook({ id: bookId, title });
+      } catch (err) {
+        if (e.target) e.target.value = '';
+        if (err.code === 'PAYMENT_REQUIRED') {
+          openUpgrade(`The free plan holds ${FREE_BOOK_LIMIT} book at a time. Go Pro to keep your whole library here.`);
+        } else {
+          setAuthError(err.message || 'The book could not be added.');
+        }
+        return;
+      }
+    }
     setIsImporting(true);
     try {
       const arrayBuffer = await file.arrayBuffer();
       const bufferForViewer = arrayBuffer.slice(0);
       const blob = new Blob([arrayBuffer], { type: 'application/pdf' });
       const pdfUrl = URL.createObjectURL(blob);
-      const bookId = crypto.randomUUID?.() || Date.now().toString();
-      const title = file.name.replace(/\.pdf$/i, '');
       await savePdfBlob(bookId, blob).catch(() => {});
       let opened = false;
       const applySnapshot = (snapshot, final = false) => {
@@ -282,7 +356,9 @@ export default function App() {
         }
       });
       applySnapshot(result, true);
+      if (isServerAccount(user)) api.updateBook(bookId, { status: 'ready', totalWords: result.words?.length || 0 }).catch(() => {});
     } catch (err) {
+      if (isServerAccount(user)) api.deleteBook(bookId).catch(() => {});
       console.error('PDF error:', err);
       setAuthError(err.message || 'The PDF could not be imported.');
     } finally {
@@ -311,6 +387,7 @@ export default function App() {
     e.stopPropagation();
     setLibrary((prev) => prev.filter((b) => b.id !== bookId));
     deletePdfBlob(bookId).catch(() => {});
+    if (isServerAccount(user)) api.deleteBook(bookId).catch(() => {});
     if (currentBook?.id === bookId) {
       setCurrentBook(null);
       navigateTo('library');
@@ -393,20 +470,42 @@ export default function App() {
     }, 400);
   };
 
-  const handleEmailAuth = async ({ email }) => {
-    setAuthError('');
-    const localId = getUserId();
-    const localUser = { id: localId, email: email || 'local-preview@readimentary.app', isLocal: true, isPaid: false, tier: 'preview' };
-    setUser(localUser);
-    setAuthStatus('authenticated');
-    userIdRef.current = localId;
-    setLibrary(loadLibrary(localId));
-    setReadingStats(loadAnalytics(localId));
+  const enterWorkspace = (nextUser) => {
+    loadWorkspaceFor(nextUser);
     setIsTransitioning(true);
     setTimeout(() => {
       navigateTo('library');
       setIsTransitioning(false);
     }, 300);
+  };
+
+  const startLocalPreview = (email) => {
+    const localId = getUserId();
+    enterWorkspace({ id: localId, email: email || 'local-preview@readimentary.app', isLocal: true, isPaid: false, tier: 'preview' });
+  };
+
+  // Sign in, or create the account when the email is new. Falls back to the local preview
+  // when this deployment has no API, so the live site keeps working until accounts launch.
+  const handleEmailAuth = async ({ email, password }) => {
+    setAuthError('');
+    const apiMissing = (err) => err.code === 'API_UNAVAILABLE' || err.status === 404;
+    try {
+      const { user: serverUser } = await api.login(email, password);
+      return enterWorkspace(serverUser);
+    } catch (err) {
+      if (apiMissing(err)) return startLocalPreview(email);
+      if (!(err.code === 'INVALID_CREDENTIALS' && err.status === 401)) {
+        setAuthError(err.message);
+        throw err;
+      }
+    }
+    try {
+      const { user: serverUser } = await api.register(email, password);
+      return enterWorkspace(serverUser);
+    } catch (err) {
+      setAuthError(err.code === 'EMAIL_EXISTS' ? 'Email or password is incorrect.' : err.message);
+      throw err;
+    }
   };
 
   const seekToPdfWord = (wordIndex) => {
@@ -435,7 +534,7 @@ export default function App() {
           className={`fixed inset-0 z-[100] overflow-y-auto transition-opacity duration-400 ${isTransitioning ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
           style={{ pointerEvents: isTransitioning ? 'none' : 'auto' }}
         >
-          <Landing onEnter={handleEnterLibrary} onEmailAuth={handleEmailAuth} user={user} authError={authError} loginRequestKey={loginRequestKey} />
+          <Landing onEnter={handleEnterLibrary} onEmailAuth={handleEmailAuth} onUpgrade={() => openUpgrade()} authProviders={authProviders} user={user} authError={authError} loginRequestKey={loginRequestKey} />
         </div>
       )}
 
@@ -451,6 +550,8 @@ export default function App() {
           library={library}
           onBookClick={handleBookSelect}
           onDeleteBook={deleteBook}
+          user={user}
+          onUpgrade={() => openUpgrade()}
         />
       )}
 
@@ -478,6 +579,11 @@ export default function App() {
           navigateTo={navigateTo}
           renderWord={renderWord}
         />
+      )}
+
+      <UpgradeModal open={upgradeState.open} reason={upgradeState.reason} user={user} onClose={() => setUpgradeState({ open: false, reason: '' })} />
+      {notice && (
+        <div role="status" className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[260] rounded-xl border border-teal-500/30 bg-zinc-900/95 px-5 py-3 text-xs text-teal-200 shadow-2xl">{notice}</div>
       )}
 
       <SettingsModal

@@ -168,10 +168,16 @@ Register these OAuth callbacks:
 - Google: `http://localhost:8787/api/auth/callback/google`
 - Apple: `http://localhost:8787/api/auth/callback/apple`
 
-Forward Stripe events to `http://localhost:8787/api/webhooks/stripe`. The API accepts
-`checkout.session.completed` and `invoice.paid`; Stripe signature verification is
-required. The free entitlement is enforced transactionally at book registration:
-one book per account unless `users.is_paid` is true.
+### Plans and billing
+
+- **Free:** the full reader, one book at a time. The limit is enforced on the server when a book is registered (`402 PAYMENT_REQUIRED`).
+- **Pro Lifetime:** one-time purchase, unlimited books. Labels live in `src/lib/plans.js` (`VITE_PRO_PRICE_LABEL`, `VITE_PRO_BADGE`).
+- **Provider:** Dodo Payments by default (`server/billing.mjs`), Stripe as a fallback. `GET /api/billing/config` reports which one is active.
+- **Dodo webhook:** `POST /api/webhooks/dodo`, event `payment.succeeded`, verified with the Standard Webhooks signature (`DODO_PAYMENTS_WEBHOOK_KEY`). Users are matched by `metadata.user_id`, then by email. Deliveries are de-duplicated in `webhook_events`.
+- **Stripe webhook:** `POST /api/webhooks/stripe` for `checkout.session.completed` and `invoice.paid`, signature required.
+- **Without an API** (the current Vercel deploy), the app falls back to the local preview login and nothing is gated.
+
+Deploying the API: it needs a host with a persistent disk for SQLite (`DATA_DIR`). Serve it on the same site as the app so the `SameSite=Lax` session cookie is sent, for example a Vercel rewrite from `/api/:path*` to the API host, or `api.` on the same custom domain. Set `API_URL` to the public origin the browser uses.
 
 ---
 

@@ -30,8 +30,10 @@ export const api = {
   register: (email, password) => request('/api/auth/register', { method: 'POST', body: JSON.stringify({ email, password }) }),
   logout: () => request('/api/auth/logout', { method: 'POST' }),
   oauthUrl: (provider) => `${API_URL}/api/auth/oauth/${provider}`,
+  listBooks: () => request('/api/books'),
   registerBook: (book) => request('/api/books', { method: 'POST', body: JSON.stringify(book) }),
   updateBook: (id, progress) => request(`/api/books/${id}`, { method: 'PATCH', body: JSON.stringify(progress) }),
   deleteBook: (id) => request(`/api/books/${id}`, { method: 'DELETE' }),
+  billingConfig: () => request('/api/billing/config'),
   checkout: () => request('/api/billing/checkout', { method: 'POST' })
 };
