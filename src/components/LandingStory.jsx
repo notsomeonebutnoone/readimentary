@@ -5,17 +5,17 @@ import { Check } from 'lucide-react';
 // a small "window" demo on the right of each step. Same dark theme,
 // amber / teal / pink palette.
 
-const tones = {
+export const tones = {
   amber: { text: 'text-amber-500', chip: 'border-amber-500/25 bg-amber-500/10 text-amber-300', dot: 'bg-amber-500' },
   teal: { text: 'text-teal-400', chip: 'border-teal-400/25 bg-teal-400/10 text-teal-200', dot: 'bg-teal-400' },
   pink: { text: 'text-pink-400', chip: 'border-pink-400/25 bg-pink-400/10 text-pink-200', dot: 'bg-pink-400' }
 };
 
-const Highlight = ({ children, tone = 'amber' }) => (
+export const Highlight = ({ children, tone = 'amber' }) => (
   <span className={`story-highlight ${tones[tone].text}`}>{children}</span>
 );
 
-const Kicker = ({ index, label, tone = 'amber', center = false }) => (
+export const Kicker = ({ index, label, tone = 'amber', center = false }) => (
   <div className={`flex items-center gap-3 font-mono text-[12px] tracking-[0.18em] uppercase text-white/40 ${center ? 'justify-center' : ''}`}>
     {index && <span className={tones[tone].text}>{index}</span>}
     <span>{label}</span>

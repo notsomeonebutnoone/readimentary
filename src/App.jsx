@@ -106,7 +106,9 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    window.history.replaceState({ screen: 'home' }, '', window.location.pathname);
+    // Keep a shared reading-battle link in the address bar so a refresh rejoins it.
+    const battle = new URLSearchParams(window.location.search).get('battle');
+    window.history.replaceState({ screen: 'home' }, '', `${window.location.pathname}${battle ? `?battle=${encodeURIComponent(battle)}` : ''}`);
   }, []);
 
   const openUpgrade = (reason = '') => setUpgradeState({ open: true, reason });

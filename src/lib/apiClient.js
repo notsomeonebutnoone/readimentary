@@ -35,5 +35,11 @@ export const api = {
   updateBook: (id, progress) => request(`/api/books/${id}`, { method: 'PATCH', body: JSON.stringify(progress) }),
   deleteBook: (id) => request(`/api/books/${id}`, { method: 'DELETE' }),
   billingConfig: () => request('/api/billing/config'),
-  checkout: () => request('/api/billing/checkout', { method: 'POST' })
+  checkout: () => request('/api/billing/checkout', { method: 'POST' }),
+  battleCreate: (name, solo = false) => request('/api/battle', { method: 'POST', body: JSON.stringify({ name, solo }) }),
+  battleGet: (id, token = '') => request(`/api/battle/${encodeURIComponent(id)}${token ? `?token=${encodeURIComponent(token)}` : ''}`),
+  battleJoin: (id, name, token = '') => request(`/api/battle/${encodeURIComponent(id)}/join`, { method: 'POST', body: JSON.stringify({ name, token }) }),
+  battleSubmit: (id, token, round, text) => request(`/api/battle/${encodeURIComponent(id)}/submit`, { method: 'POST', body: JSON.stringify({ token, round, text }) }),
+  battleRematch: (id, token) => request(`/api/battle/${encodeURIComponent(id)}/rematch`, { method: 'POST', body: JSON.stringify({ token }) }),
+  battleStats: () => request('/api/battle/stats')
 };

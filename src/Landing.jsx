@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
-import { BookOpen, ArrowRight, Check, Zap, Shield, Mail, X, Lock, Menu, Play, Pause, RotateCcw } from 'lucide-react';
+import { BookOpen, ArrowRight, Check, Zap, Shield, Mail, X, Lock, Menu, Play, Pause, RotateCcw, Swords } from 'lucide-react';
 import { Link as ScrollLink } from 'react-scroll';
 import { PLANS, isPro } from './lib/plans';
 import { api } from './lib/apiClient';
 import { BrandMark, BrandLockup } from './components/BrandMark';
 import { ReadingMath, HowItWorks, FinalCta } from './components/LandingStory';
+import BattleArena from './components/BattleArena';
 
 const KineticDataOrb = () => {
   const marks = useMemo(() => Array.from({ length: 132 }, (_, index) => {
@@ -137,6 +138,7 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
   const [socialNotice, setSocialNotice] = useState('');
   const [featuresHighlighted, setFeaturesHighlighted] = useState(false);
   const [activeSectionId, setActiveSectionId] = useState('hero');
+  const [pastHero, setPastHero] = useState(false);
   const [loopCharacterIndex, setLoopCharacterIndex] = useState(0);
 
   // Sample reader state
@@ -384,6 +386,21 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
     return () => clearInterval(interval);
   }, []);
 
+  // The mobile action bar appears once the hero's own button has scrolled away.
+  useEffect(() => {
+    const scrollContainer = document.getElementById('landing-scroll-container');
+    const target = scrollContainer || window;
+    const onScroll = () => {
+      const top = scrollContainer ? scrollContainer.scrollTop : window.scrollY;
+      setPastHero(top > window.innerHeight * 0.85);
+    };
+    onScroll();
+    target.addEventListener('scroll', onScroll, { passive: true });
+    return () => target.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const scrollToBattle = () => document.getElementById('battle')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
   // Section mapping: character focus follows scrolling context
   useEffect(() => {
     const sectionIds = ['hero', 'features', 'pricing', 'faq', 'docs'];
@@ -523,6 +540,7 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
 
             <div className="hidden md:flex items-center justify-center gap-10 flex-[2]">
               <NavLink targetId="features" delay="0.4s" onNavigate={highlightFeatures}>Features</NavLink>
+              <NavLink targetId="battle" delay="0.45s">Battle</NavLink>
               <NavLink targetId="pricing" delay="0.5s">Pricing</NavLink>
               <NavLink targetId="about" delay="0.6s">About</NavLink>
             </div>
@@ -550,7 +568,7 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
           </nav>
           {menuOpen && (
             <div className="md:hidden mt-2 rounded-2xl border border-white/10 bg-[#0b0b0b]/95 backdrop-blur-xl p-2 shadow-2xl shadow-black/60 animate-scale-in">
-              {[['features', 'Features'], ['pricing', 'Pricing'], ['about', 'About']].map(([id, label]) => (
+              {[['features', 'Features'], ['battle', 'Reading battle'], ['pricing', 'Pricing'], ['about', 'About']].map(([id, label]) => (
                 <ScrollLink key={id} to={id} containerId="landing-scroll-container" smooth duration={550} offset={-80} onClick={() => { setMenuOpen(false); if (id === 'features') highlightFeatures(); }} className="flex items-center justify-between rounded-xl px-4 py-3.5 text-[11px] font-bold uppercase tracking-[0.2em] text-white/70 hover:bg-white/5 hover:text-amber-500 cursor-pointer">
                   {label} <ArrowRight size={13} className="text-white/25" />
                 </ScrollLink>
@@ -656,10 +674,16 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
           </div>
         </div>
 
-        <div className="flex justify-center mb-12">
-          <ReadimentaryButton onClick={() => (user ? onEnter() : setShowLogin(true))}>
-            <BookOpen size={18} /> {user ? 'Open your library' : 'Start reading free'}<ArrowRight size={18} />
-          </ReadimentaryButton>
+        <div className="flex flex-col items-center gap-4 mb-12 px-4">
+          <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
+            <ReadimentaryButton onClick={() => (user ? onEnter() : setShowLogin(true))}>
+              <BookOpen size={18} /> {user ? 'Open your library' : 'Start reading free'}<ArrowRight size={18} />
+            </ReadimentaryButton>
+            <button type="button" onClick={scrollToBattle} className="group inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.2em] text-pink-300/90 hover:text-pink-200 transition-colors">
+              <Swords size={15} /> Challenge a friend <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
+            </button>
+          </div>
+          {!user && <p className="text-[12px] text-white/40 text-center">Free to start · No card needed · Your PDFs stay on your device</p>}
         </div>
       </section>
 
@@ -707,6 +731,7 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
                   return onEnter();
                 }}
               >{plan.cta}</ReadimentaryButton>
+              <p className="mt-3 text-center text-[12px] text-white/40">{plan.key === 'pro' ? 'One payment. Yours to keep.' : 'No card needed.'}</p>
             </article>
           ))}
         </div>
@@ -718,6 +743,7 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
       <FinalCta user={user} Button={ReadimentaryButton} onStart={() => (user ? onEnter() : setShowLogin(true))} />
 
       <ReadingMath />
+      <BattleArena user={user} onStart={() => (user ? onEnter() : setShowLogin(true))} />
 
       <section id="about" className="order-[58] w-full border-t border-white/[0.06] px-4 md:px-6 py-10 md:py-12">
         <div className="max-w-7xl mx-auto grid lg:grid-cols-[1.35fr_1fr] gap-8 lg:gap-14 items-start">
@@ -746,7 +772,7 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
       </section>
 
       {/* Footer */}
-      <footer className="order-[60] w-full border-t border-white/[0.06] bg-black px-4 md:px-6 py-8">
+      <footer className="order-[60] w-full border-t border-white/[0.06] bg-black px-4 md:px-6 pt-8 pb-24 md:pb-8">
         <div className="max-w-7xl mx-auto grid sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr] gap-8 py-3">
           <div><BrandLockup size={22} textClassName="text-[11px] text-white/60" /><p className="mt-4 text-xs leading-6 text-white/35 max-w-xs">A local-first RSVP reader for focused PDF reading and review.</p></div>
           <div><h3 className="text-[11px] uppercase tracking-[0.18em] text-white/30 mb-4">Product</h3><div className="flex flex-col gap-3 text-xs text-white/50"><ScrollLink to="features" containerId="landing-scroll-container" smooth duration={550} offset={-90} className="cursor-pointer hover:text-white">Features</ScrollLink><ScrollLink to="pricing" containerId="landing-scroll-container" smooth duration={550} offset={-90} className="cursor-pointer hover:text-white">Pricing</ScrollLink><button type="button" onClick={() => setShowLogin(true)} className="text-left hover:text-white">Get started</button></div></div>
@@ -755,6 +781,20 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
         </div>
         <div className="max-w-7xl mx-auto mt-7 pt-5 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-3"><p className="text-[11px] text-white/25 tracking-[0.16em] uppercase">© 2026 Readimentary. All rights reserved.</p><p className="text-[11px] text-white/20 tracking-[0.16em] uppercase">RSVP reading engine</p></div>
       </footer>
+
+      {/* Mobile action bar: keeps the next step in reach once the hero has scrolled away */}
+      {!user && (
+        <div className={`md:hidden fixed inset-x-0 bottom-0 z-[90] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 bg-gradient-to-t from-black via-black/90 to-transparent transition-all duration-300 ${pastHero && !showLogin && !menuOpen ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0 pointer-events-none'}`}>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setShowLogin(true)} className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 text-black px-4 py-3.5 text-[13px] font-bold tracking-[0.04em]">
+              <BookOpen size={16} /> Start reading free
+            </button>
+            <button type="button" onClick={scrollToBattle} aria-label="Go to the reading battle" className="inline-flex items-center justify-center gap-2 rounded-xl border border-pink-400/40 bg-pink-400/10 text-pink-200 px-4 py-3.5 text-[13px] font-bold">
+              <Swords size={16} /> Battle
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Login Modal */}
       {showLogin && (
