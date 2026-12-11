@@ -678,7 +678,7 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
 
       {/* --- PRICING SECTION --- */}
       <section id="pricing" className="order-[30] w-full py-20 md:py-28 px-4 md:px-6 max-w-[1440px] mx-auto border-t border-white/5">
-        <div className="max-w-2xl mx-auto text-center mb-12">
+        <div className="max-w-4xl mx-auto text-center mb-12">
           <p className="font-mono text-[12px] tracking-[0.18em] uppercase text-white/40">Pricing</p>
           <h2 className="mt-4 text-3xl sm:text-5xl md:text-6xl font-bold tracking-[-0.04em] leading-[1.05] text-white">Start free. Pay once for Pro.</h2>
           <p className="mt-5 text-base md:text-lg text-white/50">No subscription. Try it on a real book first.</p>

@@ -15,8 +15,8 @@ const Highlight = ({ children }) => (
   <mark className="story-highlight rounded-lg px-2 -mx-0.5 text-black bg-gradient-to-r from-amber-400 via-teal-300 to-pink-400">{children}</mark>
 );
 
-const Kicker = ({ index, label, tone = 'amber' }) => (
-  <div className="flex items-center gap-3 font-mono text-[12px] tracking-[0.18em] uppercase text-white/40">
+const Kicker = ({ index, label, tone = 'amber', center = false }) => (
+  <div className={`flex items-center gap-3 font-mono text-[12px] tracking-[0.18em] uppercase text-white/40 ${center ? 'justify-center' : ''}`}>
     {index && <span className={tones[tone].text}>{index}</span>}
     <span>{label}</span>
   </div>
@@ -53,7 +53,7 @@ const DemoWindow = ({ command, chips = [], status, tone = 'amber', children }) =
 );
 
 const Step = ({ index, label, tone, title, text, checks, demo }) => (
-  <article className="grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-8 lg:gap-16 items-start py-14 md:py-20 border-t border-white/[0.06] first:border-t-0">
+  <article className="grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-8 lg:gap-16 items-start py-14 md:py-20 first:pt-6 border-t border-white/[0.06] first:border-t-0">
     <div className="lg:pt-6">
       <Kicker index={index} label={label} tone={tone} />
       <h3 className="mt-4 text-3xl sm:text-4xl md:text-5xl font-bold tracking-[-0.035em] leading-[1.08] text-white">{title}</h3>
@@ -219,13 +219,13 @@ export function ReadingMath() {
   return (
     <section className="order-[10] w-full px-4 md:px-6 py-20 md:py-28 border-t border-white/5">
       <div className="max-w-5xl mx-auto text-center">
-        <Kicker label="The math" />
+        <Kicker label="The math" center />
         <h2 className="mt-4 text-3xl sm:text-5xl md:text-6xl font-bold tracking-[-0.04em] leading-[1.05] text-white">What ten minutes gets you.</h2>
       </div>
 
       <div className="max-w-6xl mx-auto mt-12 md:mt-14 flex flex-col lg:flex-row lg:items-center justify-center gap-6 lg:gap-8">
         <div className="flex items-baseline justify-center gap-3 shrink-0">
-          <span className="font-mono text-5xl md:text-6xl font-bold text-amber-500 tabular">10 min</span>
+          <span className="text-5xl md:text-6xl font-bold tracking-[-0.04em] text-amber-500 tabular">10 min</span>
           <span className="text-3xl text-white/30">=</span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-6">
@@ -318,7 +318,7 @@ export function FinalCta({ user, onStart, Button }) {
             type="button"
             role="switch"
             aria-checked={on}
-            aria-label="Focus mode"
+            aria-label="Focus switch"
             onClick={() => setOn((value) => !value)}
             className={`relative inline-flex align-middle items-center h-[1.05em] w-[2.6em] rounded-full border transition-colors duration-300 mx-1 ${on ? 'bg-amber-500 border-amber-400' : 'bg-white/10 border-white/20'}`}
           >
