@@ -386,7 +386,10 @@ p, li { text-wrap: pretty; }
 
 
 /* ============ LANDING STORY (lower landing sections) ============ */
-.story-highlight { box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.story-highlight { background: linear-gradient(currentColor, currentColor) 0 94% / 100% 0.07em no-repeat; padding-bottom: 0.02em; }
+.scroll-reveal .story-highlight { background-size: 0% 0.07em; }
+.scroll-reveal.is-visible .story-highlight { animation: storyUnderline .7s cubic-bezier(.16,1,.3,1) .45s both; }
+@keyframes storyUnderline { from { background-size: 0% 0.07em; } to { background-size: 100% 0.07em; } }
 .type-line { display: inline-block; max-width: calc(var(--chars, 20) * 1ch); }
 .type-caret { display: inline-block; animation: storyCaret 1s steps(1) infinite; }
 .scroll-reveal .type-line { width: 0; }

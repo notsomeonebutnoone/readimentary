@@ -11,8 +11,8 @@ const tones = {
   pink: { text: 'text-pink-400', chip: 'border-pink-400/25 bg-pink-400/10 text-pink-200', dot: 'bg-pink-400' }
 };
 
-const Highlight = ({ children }) => (
-  <mark className="story-highlight rounded-lg px-2 -mx-0.5 text-black bg-gradient-to-r from-amber-400 via-teal-300 to-pink-400">{children}</mark>
+const Highlight = ({ children, tone = 'amber' }) => (
+  <span className={`story-highlight ${tones[tone].text}`}>{children}</span>
 );
 
 const Kicker = ({ index, label, tone = 'amber', center = false }) => (
@@ -53,12 +53,12 @@ const DemoWindow = ({ command, chips = [], status, tone = 'amber', children }) =
 );
 
 const Step = ({ index, label, tone, title, text, checks, demo }) => (
-  <article className="grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-8 lg:gap-16 items-start py-14 md:py-20 first:pt-6 border-t border-white/[0.06] first:border-t-0">
-    <div className="lg:pt-6">
+  <article className="grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-6 lg:gap-12 items-start py-8 md:py-12 first:pt-2 border-t border-white/[0.06] first:border-t-0">
+    <div className="lg:pt-2">
       <Kicker index={index} label={label} tone={tone} />
-      <h3 className="mt-4 text-3xl sm:text-4xl md:text-5xl font-bold tracking-[-0.035em] leading-[1.08] text-white">{title}</h3>
-      <p className="mt-5 text-base md:text-lg leading-relaxed text-white/55 max-w-md">{text}</p>
-      <div className="mt-7 rounded-2xl border border-white/10 bg-white/[0.025] max-w-md overflow-hidden">
+      <h3 className="mt-3 text-[1.75rem] sm:text-3xl md:text-4xl font-bold tracking-[-0.03em] leading-[1.1] text-white">{title}</h3>
+      <p className="mt-3 text-[15px] md:text-base leading-relaxed text-white/55 max-w-md">{text}</p>
+      <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.025] max-w-md overflow-hidden">
         <div className="px-5 py-3 border-b border-white/[0.06] font-mono text-[11px] tracking-[0.18em] uppercase text-white/35">What you get</div>
         <ul className="p-3 flex flex-wrap gap-2">
           {checks.map((item) => (
@@ -217,15 +217,15 @@ export function ReadingMath() {
   const equation = useMemo(() => paces.map((item) => ({ ...item, words: item.wpm * 10 })), []);
 
   return (
-    <section className="order-[10] w-full px-4 md:px-6 py-20 md:py-28 border-t border-white/5">
+    <section className="order-[10] w-full px-4 md:px-6 py-12 md:py-16 border-t border-white/5">
       <div className="max-w-5xl mx-auto text-center">
         <Kicker label="The math" center />
-        <h2 className="mt-4 text-3xl sm:text-5xl md:text-6xl font-bold tracking-[-0.04em] leading-[1.05] text-white">What ten minutes gets you.</h2>
+        <h2 className="mt-3 text-3xl sm:text-4xl md:text-5xl font-bold tracking-[-0.04em] leading-[1.05] text-white">What ten minutes gets you.</h2>
       </div>
 
-      <div className="max-w-6xl mx-auto mt-12 md:mt-14 flex flex-col lg:flex-row lg:items-center justify-center gap-6 lg:gap-8">
+      <div className="max-w-6xl mx-auto mt-8 md:mt-10 flex flex-col lg:flex-row lg:items-center justify-center gap-6 lg:gap-8">
         <div className="flex items-baseline justify-center gap-3 shrink-0">
-          <span className="text-5xl md:text-6xl font-bold tracking-[-0.04em] text-amber-500 tabular">10 min</span>
+          <span className="text-4xl md:text-5xl font-bold tracking-[-0.04em] text-amber-500 tabular">10 min</span>
           <span className="text-3xl text-white/30">=</span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-6">
@@ -240,7 +240,7 @@ export function ReadingMath() {
         </div>
       </div>
 
-      <div className="max-w-3xl mx-auto mt-14">
+      <div className="max-w-3xl mx-auto mt-8 md:mt-10">
         <div role="tablist" aria-label="Reading pace" className="flex flex-wrap justify-center gap-2 mb-4">
           {paces.map((item, index) => (
             <button
@@ -275,26 +275,26 @@ export function ReadingMath() {
 
 export function HowItWorks({ highlighted = false }) {
   return (
-    <section id="features" className={`order-[20] w-full px-4 md:px-6 py-16 md:py-20 border-t border-white/5 transition-colors duration-500 ${highlighted ? 'bg-amber-500/[0.03]' : ''}`}>
+    <section id="features" className={`order-[20] w-full px-4 md:px-6 py-12 md:py-16 border-t border-white/5 transition-colors duration-500 ${highlighted ? 'bg-amber-500/[0.03]' : ''}`}>
       <div className="max-w-6xl mx-auto">
         <div className="max-w-2xl">
           <Kicker label="How it works" />
-          <h2 className="mt-4 text-3xl sm:text-5xl md:text-6xl font-bold tracking-[-0.04em] leading-[1.05] text-white">From PDF to focus in four steps.</h2>
+          <h2 className="mt-3 text-3xl sm:text-4xl md:text-5xl font-bold tracking-[-0.04em] leading-[1.05] text-white">From PDF to focus in four steps.</h2>
         </div>
-        <div className="mt-6 md:mt-10">
-          <Step index="01" label="Import" tone="amber" title={<>Drop in a <Highlight>PDF</Highlight>.</>}
+        <div className="mt-4 md:mt-6">
+          <Step index="01" label="Import" tone="amber" title={<>Drop in a <Highlight tone="amber">PDF</Highlight>.</>}
             text="Readimentary reads the file in your browser, finds the chapters and counts every word. You can start on page one while the rest loads."
             checks={['Parsed on your device', 'Chapters found for you', 'Saved in your browser']}
             demo={<ImportDemo />} />
-          <Step index="02" label="Focus" tone="teal" title={<>Read one <Highlight>word</Highlight> at a time.</>}
+          <Step index="02" label="Focus" tone="teal" title={<>Read one <Highlight tone="teal">word</Highlight> at a time.</>}
             text="Each word lands in the same spot, lined up on the letter your eye reads first. No line hunting, no drifting back up the page."
             checks={['Focus point on every word', 'Pause and rewind', 'Distraction-free reader']}
             demo={<FocusDemo />} />
-          <Step index="03" label="Pace" tone="pink" title={<>Set the <Highlight>pace</Highlight> you can hold.</>}
+          <Step index="03" label="Pace" tone="pink" title={<>Set the <Highlight tone="pink">pace</Highlight> you can hold.</>}
             text="Slow down for a dense chapter, speed up for review. One slider changes the speed, and you never lose your place."
             checks={['Speed slider', 'Keeps your place', 'Restart any chapter']}
             demo={<PaceDemo />} />
-          <Step index="04" label="Track" tone="amber" title={<>Watch the <Highlight>minutes</Highlight> add up.</>}
+          <Step index="04" label="Track" tone="amber" title={<>Watch the <Highlight tone="amber">minutes</Highlight> add up.</>}
             text="Set a daily goal and a target pace. Your dashboard shows time read, words read and how your speed changes."
             checks={['Daily goal', 'Target pace', 'Progress per chapter']}
             demo={<TrackDemo />} />
@@ -310,9 +310,9 @@ export function HowItWorks({ highlighted = false }) {
 export function FinalCta({ user, onStart, Button }) {
   const [on, setOn] = useState(true);
   return (
-    <section className="order-[40] w-full px-4 md:px-6 py-24 md:py-32 border-t border-white/5">
+    <section className="order-[40] w-full px-4 md:px-6 py-14 md:py-20 border-t border-white/5">
       <div className="max-w-4xl mx-auto text-center">
-        <h2 className="text-3xl sm:text-5xl md:text-6xl font-bold tracking-[-0.04em] leading-[1.15] text-white">
+        <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-[-0.04em] leading-[1.15] text-white">
           Turn{' '}
           <button
             type="button"
@@ -326,8 +326,8 @@ export function FinalCta({ user, onStart, Button }) {
           </button>{' '}
           focus on for your next PDF.
         </h2>
-        <p className="mt-6 text-base md:text-lg text-white/50">Free to start. Your PDFs stay on your device.</p>
-        <div className="mt-10 flex justify-center">
+        <p className="mt-4 text-base text-white/50">Free to start. Your PDFs stay on your device.</p>
+        <div className="mt-7 flex justify-center">
           <Button onClick={onStart}>{user ? 'Open your library' : 'Start reading free'}</Button>
         </div>
       </div>
