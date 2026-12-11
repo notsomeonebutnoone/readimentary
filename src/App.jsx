@@ -8,6 +8,7 @@ import SettingsModal from './components/app/SettingsModal';
 import UpgradeModal from './components/app/UpgradeModal';
 import { api } from './lib/apiClient';
 import { hasPendingClaim } from './lib/battleClaim';
+import { takePendingUpgrade } from './lib/pendingUpgrade';
 import { FREE_BOOK_LIMIT, isServerAccount } from './lib/plans';
 import { ensurePdfJsLoaded } from './lib/pdfEngine';
 import { parsePdfProgressively } from './lib/progressivePdfParser';
@@ -134,6 +135,7 @@ export default function App() {
     let cancelled = false;
     const params = new URLSearchParams(window.location.search);
     const checkoutResult = params.get('checkout');
+    const paymentId = params.get('payment_id');
     const authResult = params.get('auth');
     if (params.has('checkout') || params.has('auth')) window.history.replaceState({ screen: 'home' }, '', window.location.pathname);
     if (authResult === 'error') { setAuthError('Google sign-in did not complete. Please try again.'); setLoginRequestKey((key) => key + 1); }
@@ -141,6 +143,8 @@ export default function App() {
     api.providers().then(({ providers }) => { if (!cancelled) setAuthProviders(providers); }).catch(() => {});
 
     const restore = async () => {
+      // Back from checkout: confirm the payment with the server straight away rather than waiting for the webhook.
+      if (checkoutResult === 'success' && paymentId) await api.verifyPayment(paymentId).catch(() => {});
       let attempts = checkoutResult === 'success' ? 6 : 1;
       while (attempts > 0 && !cancelled) {
         attempts -= 1;
@@ -148,10 +152,14 @@ export default function App() {
           const { user: serverUser } = await api.me();
           if (cancelled) return;
           loadWorkspaceFor(serverUser);
-          if (authResult === 'success') { if (!hasPendingClaim()) navigateTo('library'); return; }
+          if (authResult === 'success') {
+            if (takePendingUpgrade() && !serverUser.isPaid) { openUpgrade(); return; }
+            if (!hasPendingClaim()) navigateTo('library');
+            return;
+          }
           if (checkoutResult === 'success') {
             if (serverUser.isPaid) { setNotice('Pro is active. Your library is now unlimited.'); return; }
-            if (attempts === 0) setNotice('Payment received. Pro will switch on in a minute; refresh if it has not.');
+            if (attempts === 0) setNotice('We are still confirming your payment. Pro switches on as soon as it clears; refresh in a minute.');
           } else return;
         } catch {
           return;
@@ -480,6 +488,8 @@ export default function App() {
     loadWorkspaceFor(nextUser);
     // A guest who signed up to save a battle score stays on the page to see their rank.
     if (hasPendingClaim()) return;
+    // A visitor who tapped "Get Pro" goes straight on to checkout.
+    if (!nextUser.isLocal && takePendingUpgrade() && !nextUser.isPaid) { openUpgrade(); return; }
     setIsTransitioning(true);
     setTimeout(() => {
       navigateTo('library');

@@ -17,17 +17,22 @@ export const billingEnabled = () => {
   return false;
 };
 
-const dodoBase = () => (process.env.DODO_API_BASE || 'https://test.dodopayments.com').replace(/\/$/, '');
+// Test mode unless DODO_PAYMENTS_ENVIRONMENT=live_mode. DODO_API_BASE overrides both (used by local tests).
+export const dodoMode = () => (String(process.env.DODO_PAYMENTS_ENVIRONMENT || '').toLowerCase().startsWith('live') ? 'live' : 'test');
+const dodoBase = () => (process.env.DODO_API_BASE || `https://${dodoMode()}.dodopayments.com`).replace(/\/$/, '');
+const dodoHeaders = () => ({ Authorization: `Bearer ${process.env.DODO_PAYMENTS_API_KEY}`, 'Content-Type': 'application/json' });
 
 async function dodoCheckout(user, appUrl) {
+  const base = String(appUrl).replace(/\/$/, '');
   const response = await fetch(`${dodoBase()}/checkouts`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${process.env.DODO_PAYMENTS_API_KEY}`, 'Content-Type': 'application/json' },
+    headers: dodoHeaders(),
     body: JSON.stringify({
       product_cart: [{ product_id: process.env.DODO_PRODUCT_ID, quantity: 1 }],
       customer: { email: user.email },
-      return_url: `${appUrl}?checkout=success`,
-      metadata: { user_id: user.id }
+      return_url: `${base}/?checkout=success`,
+      cancel_url: `${base}/?checkout=cancelled`,
+      metadata: { user_id: user.id, app: 'readimentary', plan: 'pro_lifetime' }
     })
   });
   const data = await response.json().catch(() => ({}));
@@ -55,6 +60,26 @@ async function stripeCheckout(user, appUrl) {
   const data = await response.json();
   if (!response.ok) throw new Error(data.error?.message || 'Stripe request failed.');
   return data.url;
+}
+
+// A Dodo payment unlocks Pro only when it succeeded and bought the Pro product. Other products
+// sold from the same Dodo account must never unlock Pro.
+export function isProPayment(payment) {
+  if (!payment || payment.status !== 'succeeded') return false;
+  const productId = process.env.DODO_PRODUCT_ID;
+  const cart = Array.isArray(payment.product_cart) ? payment.product_cart : null;
+  if (cart && productId) return cart.some((item) => item?.product_id === productId);
+  return payment.metadata?.app === 'readimentary';
+}
+
+// Fallback for when the webhook is late or not set up: look the payment up with the API key.
+export async function fetchDodoPayment(paymentId) {
+  if (!/^[A-Za-z0-9_-]{4,80}$/.test(String(paymentId || ''))) return null;
+  const response = await fetch(`${dodoBase()}/payments/${encodeURIComponent(paymentId)}`, { headers: dodoHeaders() });
+  if (response.status === 404) return null;
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) throw new Error('Dodo Payments lookup failed.');
+  return data;
 }
 
 export async function createCheckout(user, appUrl) {

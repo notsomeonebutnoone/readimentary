@@ -176,6 +176,8 @@ Sign-in is Google plus email. Register these Google OAuth redirect URIs:
 - **Pro Lifetime:** one-time purchase, unlimited books. Labels live in `src/lib/plans.js` (`VITE_PRO_PRICE_LABEL`, `VITE_PRO_BADGE`).
 - **Provider:** Dodo Payments by default (`server/billing.mjs`), Stripe as a fallback. `GET /api/billing/config` reports which one is active.
 - **Dodo webhook:** `POST /api/webhooks/dodo`, event `payment.succeeded`, verified with the Standard Webhooks signature (`DODO_PAYMENTS_WEBHOOK_KEY`). Users are matched by `metadata.user_id`, then by email. Deliveries are de-duplicated in `webhook_events`.
+- **Return check:** after checkout Dodo sends the buyer back with `payment_id`; the app calls `POST /api/billing/verify`, which looks the payment up with the API key and unlocks Pro only if it succeeded, bought `DODO_PRODUCT_ID` and belongs to the signed-in user. Payments for other products on the same Dodo account never unlock Pro.
+- **Mode:** `DODO_PAYMENTS_ENVIRONMENT=test_mode` (default) or `live_mode`.
 - **Stripe webhook:** `POST /api/webhooks/stripe` for `checkout.session.completed` and `invoice.paid`, signature required.
 - **Without an API** (the current Vercel deploy), the app falls back to the local preview login and nothing is gated.
 

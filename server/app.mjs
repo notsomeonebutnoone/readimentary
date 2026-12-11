@@ -6,7 +6,7 @@ import {
 } from './database.mjs';
 import { dialect } from './db.mjs';
 import { hashPassword, signJwt, verifyJwt, verifyPassword, verifyStripeSignature } from './security.mjs';
-import { billingEnabled, billingProvider, createCheckout, verifyStandardWebhook } from './billing.mjs';
+import { billingEnabled, billingProvider, createCheckout, verifyStandardWebhook, isProPayment, fetchDodoPayment, dodoMode } from './billing.mjs';
 import { authorizeUrl, exchangeGoogleCode, googleEnabled } from './oauth.mjs';
 import { handleBattle } from './battle.mjs';
 
@@ -114,7 +114,19 @@ export async function handle(req, res) {
     if (method === 'PATCH' && pathname.startsWith('/api/books/')) { const user = await requireUser(req, res); if (!user) return; await updateBook(user.id, pathname.split('/').pop(), await readJson(req)); return send(res, 200, { ok: true }); }
     if (method === 'DELETE' && pathname.startsWith('/api/books/')) { const user = await requireUser(req, res); if (!user) return; await deleteBook(user.id, pathname.split('/').pop()); return send(res, 200, { ok: true }); }
 
-    if (method === 'GET' && pathname === '/api/billing/config') return send(res, 200, { provider: billingProvider(), enabled: billingEnabled(), freeBookLimit: FREE_BOOK_LIMIT });
+    if (method === 'GET' && pathname === '/api/billing/config') return send(res, 200, { provider: billingProvider(), enabled: billingEnabled(), mode: billingProvider() === 'dodo' ? dodoMode() : null, freeBookLimit: FREE_BOOK_LIMIT });
+    if (method === 'POST' && pathname === '/api/billing/verify') {
+      const user = await requireUser(req, res); if (!user) return;
+      if (Number(user.is_paid)) return send(res, 200, { isPaid: true });
+      if (billingProvider() !== 'dodo' || !billingEnabled()) return send(res, 200, { isPaid: false });
+      const body = await readJson(req);
+      const payment = await fetchDodoPayment(body.paymentId).catch(() => null);
+      const owner = payment?.metadata?.user_id;
+      const ownsIt = owner ? owner === user.id : payment?.customer?.email?.toLowerCase() === String(user.email || '').toLowerCase();
+      if (!payment || !ownsIt || !isProPayment(payment)) return send(res, 200, { isPaid: false, status: payment?.status || null });
+      await markUserPaid({ userId: user.id, email: user.email, provider: 'dodo', reference: payment.payment_id || body.paymentId });
+      return send(res, 200, { isPaid: true });
+    }
     if (method === 'POST' && pathname === '/api/billing/checkout') {
       const user = await requireUser(req, res); if (!user) return;
       if (Number(user.is_paid)) return fail(res, 409, 'ALREADY_PAID', 'Pro is already active on this account.');
@@ -126,7 +138,7 @@ export async function handle(req, res) {
       if (!verifyStandardWebhook(raw, req.headers, process.env.DODO_PAYMENTS_WEBHOOK_KEY)) return fail(res, 400, 'INVALID_SIGNATURE', 'Invalid webhook signature.');
       const event = JSON.parse(raw);
       if (!(await recordWebhookEvent(req.headers['webhook-id'], 'dodo', event.type))) return send(res, 200, { received: true, duplicate: true });
-      if (event.type === 'payment.succeeded') {
+      if (event.type === 'payment.succeeded' && isProPayment({ status: 'succeeded', ...(event.data || {}) })) {
         const data = event.data || {};
         const paid = await markUserPaid({ userId: data.metadata?.user_id, email: data.customer?.email, provider: 'dodo', reference: data.payment_id });
         if (!paid) console.warn('Dodo payment.succeeded did not match a user', data.payment_id);

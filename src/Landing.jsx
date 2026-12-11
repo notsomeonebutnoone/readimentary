@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
+import { savePendingUpgrade, clearPendingUpgrade } from './lib/pendingUpgrade';
 import { BookOpen, ArrowRight, Check, Zap, Shield, Mail, X, Lock, Menu, Play, Pause, RotateCcw, Gauge } from 'lucide-react';
 import { Link as ScrollLink } from 'react-scroll';
 import { PLANS, isPro } from './lib/plans';
@@ -421,7 +422,7 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
   }, []);
 
   const startSpeedTest = () => { setExitOffer(false); setMenuOpen(false); setTestKey((key) => key + 1); };
-  const openSignup = (reason = '') => { setLoginReason(reason); setShowLogin(true); };
+  const openSignup = (reason = '') => { setLoginReason(reason); if (reason === 'pro') savePendingUpgrade(); else clearPendingUpgrade(); setShowLogin(true); };
 
   // Section mapping: character focus follows scrolling context
   useEffect(() => {
