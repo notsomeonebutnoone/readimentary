@@ -1,41 +1,10 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
-import { BookOpen, ArrowRight, Check, Zap, Shield, HelpCircle, User, Mail, X, Lock, Globe, Cpu, Menu, Play, Pause, RotateCcw, Gauge, Layers3, ScanLine, Database, Activity, FileText, Eye } from 'lucide-react';
+import { BookOpen, ArrowRight, Check, Zap, Shield, Mail, X, Lock, Menu, Play, Pause, RotateCcw } from 'lucide-react';
 import { Link as ScrollLink } from 'react-scroll';
 import { PLANS, isPro } from './lib/plans';
 import { api } from './lib/apiClient';
 import { BrandMark, BrandLockup } from './components/BrandMark';
-
-const TechnicalGrid = () => (
-  <svg className="absolute inset-0 w-full h-full opacity-[0.13] pointer-events-none" viewBox="0 0 900 520" preserveAspectRatio="none" aria-hidden="true">
-    <defs>
-      <pattern id="feature-grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#f59e0b" strokeWidth="0.35" /></pattern>
-      <pattern id="feature-dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.7" fill="#fff" /></pattern>
-      <linearGradient id="grid-fade" x1="0" x2="1"><stop stopColor="white" stopOpacity="0"/><stop offset=".5" stopColor="white"/><stop offset="1" stopColor="white" stopOpacity="0"/></linearGradient>
-      <mask id="grid-mask"><rect width="900" height="520" fill="url(#grid-fade)" /></mask>
-    </defs>
-    <rect width="900" height="520" fill="url(#feature-grid)" mask="url(#grid-mask)" />
-    <rect x="580" y="40" width="260" height="180" fill="url(#feature-dots)" opacity=".45" />
-    <g fill="none" stroke="#2dd4bf" strokeWidth="1">
-      <path d="M45 95h95m-47-47v94M760 355h95m-47-47v94" opacity=".45" />
-      <rect x="62" y="360" width="145" height="92" rx="8" strokeDasharray="5 8" opacity=".35" />
-      <path d="M207 406h72l34-34h70" opacity=".3" />
-    </g>
-  </svg>
-);
-
-const SignalChart = ({ value = 70 }) => {
-  const points = [84, 69, 75, 48, 57, 34, Math.max(14, 72 - value / 2)];
-  const path = points.map((y, index) => `${index ? 'L' : 'M'} ${index * 27 + 4} ${y}`).join(' ');
-  return (
-    <svg viewBox="0 0 172 96" className="w-full h-20" aria-hidden="true">
-      <defs><linearGradient id={`signal-fill-${value}`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#f59e0b" stopOpacity=".24"/><stop offset="1" stopColor="#f59e0b" stopOpacity="0"/></linearGradient></defs>
-      <g stroke="white" strokeOpacity=".08" strokeWidth=".6"><path d="M0 24h172M0 48h172M0 72h172"/><path d="M43 0v96M86 0v96M129 0v96"/></g>
-      <path d={`${path} L166 96 L4 96 Z`} fill={`url(#signal-fill-${value})`} />
-      <path className="chart-line" d={path} fill="none" stroke="#f59e0b" strokeWidth="1.5" pathLength="1" />
-      {points.map((y, index) => <circle key={index} cx={index * 27 + 4} cy={y} r="2.2" fill={index === points.length - 1 ? '#2dd4bf' : '#f59e0b'} />)}
-    </svg>
-  );
-};
+import { ReadingMath, HowItWorks, FinalCta } from './components/LandingStory';
 
 const KineticDataOrb = () => {
   const marks = useMemo(() => Array.from({ length: 132 }, (_, index) => {
@@ -103,14 +72,6 @@ const CharacterRail = ({ mousePos, activeSectionId }) => {
 };
 
 // --- HELPER COMPONENTS ---
-const SectionHeader = ({ title, subtitle }) => (
-  <div className="mb-8 text-center pt-6">
-    <h2 className="text-2xl sm:text-3xl font-bold tracking-[0.24em] sm:tracking-[0.4em] text-white mb-4 uppercase">{title}</h2>
-    <div className="w-24 h-[1px] bg-amber-500 mx-auto mb-6" />
-    <p className="text-white/40 text-[11px] tracking-[0.3em] uppercase">{subtitle}</p>
-  </div>
-);
-
 const NavLink = ({ children, targetId, delay, onNavigate }) => {
   const handleClick = () => {
     if (onNavigate) onNavigate();
@@ -536,13 +497,6 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
     setTimeout(() => setFeaturesHighlighted(false), 1800);
   };
 
-  const whyReadimentary = [
-    { index: "01", kicker: "Reading without visual drag", title: "One focal point replaces an entire page of movement.", text: "Readimentary controls where every word appears, reducing the repeated left-to-right scanning that consumes attention before comprehension even begins.", metric: "0 px", metricLabel: "required gaze travel" },
-    { index: "02", kicker: "Start before processing ends", title: "Your first page becomes readable while the rest is still arriving.", text: "The ingestion engine releases useful text immediately, then builds page maps, chapter structure, and word totals in the background ahead of your pace.", metric: "1st", metricLabel: "page released live" },
-    { index: "03", kicker: "A pace that belongs to you", title: "Move from calm comprehension to high-speed review in one control.", text: "Adjust the presentation rate for dense research, everyday nonfiction, or rapid recall without changing tools or losing your place.", metric: "900+", metricLabel: "WPM ceiling" }
-  ];
-
-
   return (
     <div ref={containerRef} className="relative min-h-screen bg-[#050505] overflow-x-hidden font-sans text-white scroll-smooth flex flex-col">
       <style>{animations}</style>
@@ -723,8 +677,12 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
       </div>
 
       {/* --- PRICING SECTION --- */}
-      <section id="pricing" className="order-[30] w-full py-10 md:py-12 px-4 md:px-6 max-w-[1440px] mx-auto border-t border-white/5">
-        <SectionHeader title="Pricing" subtitle="Start free · pay once for Pro" />
+      <section id="pricing" className="order-[30] w-full py-20 md:py-28 px-4 md:px-6 max-w-[1440px] mx-auto border-t border-white/5">
+        <div className="max-w-2xl mx-auto text-center mb-12">
+          <p className="font-mono text-[12px] tracking-[0.18em] uppercase text-white/40">Pricing</p>
+          <h2 className="mt-4 text-3xl sm:text-5xl md:text-6xl font-bold tracking-[-0.04em] leading-[1.05] text-white">Start free. Pay once for Pro.</h2>
+          <p className="mt-5 text-base md:text-lg text-white/50">No subscription. Try it on a real book first.</p>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 max-w-4xl mx-auto items-stretch">
           {[
             { ...PLANS.free, key: 'free', color: 'amber', cta: 'Start reading free' },
@@ -755,213 +713,11 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
         <p className="mt-5 text-center text-[11px] uppercase tracking-[0.14em] leading-5 text-white/40">One-time payment · taxes calculated at checkout · PDFs never leave your device</p>
       </section>
 
-      <section className="order-[40] w-full relative py-10 md:py-12 px-4 md:px-6 max-w-[1440px] mx-auto overflow-hidden">
-        <div className="absolute left-6 right-6 top-28 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
-        <div className="grid lg:grid-cols-[0.72fr_1.28fr] gap-8 lg:gap-12 items-start mb-10">
-          <div className="lg:sticky lg:top-28">
-            <div className="flex items-center gap-3 text-[11px] tracking-[0.24em] uppercase text-amber-500/80 font-bold mb-6"><span className="w-2 h-2 rounded-full bg-amber-500 shadow-[0_0_14px_rgba(245,158,11,.8)]" /> Why Readimentary</div>
-            <h2 className="text-3xl md:text-5xl font-black tracking-[-0.04em] leading-[1.05] text-white mb-6">Built for the moment reading turns into momentum.</h2>
-            <p className="text-sm md:text-base leading-7 text-white/50 max-w-md">A reading environment should disappear as your understanding accelerates. Every system here is designed around that single outcome.</p>
-          </div>
-          <div className="border-t border-white/10">
-            {whyReadimentary.map((item) => (
-              <article key={item.index} className="group grid md:grid-cols-[72px_1fr_130px] gap-5 md:gap-7 py-9 border-b border-white/10 hover:bg-white/[0.018] transition-colors px-1 md:px-4">
-                <div className="text-[11px] font-mono text-white/25 pt-1">[{item.index}]</div>
-                <div>
-                  <p className="text-[11px] tracking-[0.2em] uppercase text-teal-400/70 font-bold mb-3">{item.kicker}</p>
-                  <h3 className="text-xl md:text-2xl font-bold leading-tight text-white mb-4 group-hover:text-amber-50 transition-colors">{item.title}</h3>
-                  <p className="text-sm leading-6 text-white/45 max-w-2xl">{item.text}</p>
-                </div>
-                <div className="md:text-right md:border-l border-white/10 md:pl-6">
-                  <div className="text-2xl font-mono text-amber-500 mb-2">{item.metric}</div>
-                  <div className="text-[11px] tracking-[0.16em] uppercase leading-4 text-white/30">{item.metricLabel}</div>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-        <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] px-6 py-5 flex flex-col md:flex-row md:items-center gap-5 md:gap-10">
-          <span className="text-[11px] tracking-[0.2em] uppercase text-white/30 shrink-0">Engine primitives</span>
-          <div className="flex flex-wrap gap-x-8 gap-y-4 text-[11px] tracking-[0.14em] uppercase text-white/50">
-            {['PDF.js worker', 'Optimal recognition point', 'IndexedDB storage', 'Page-word mapping', 'JWT sessions'].map((item) => <span key={item} className="flex items-center gap-2"><span className="w-1 h-1 rounded-full bg-teal-400" />{item}</span>)}
-          </div>
-        </div>
-      </section>
+      <HowItWorks highlighted={featuresHighlighted} />
 
-      <section id="features" className="order-[50] w-full py-10 md:py-12 border-t border-white/5">
-        <div
-          className={`relative w-full transition-all duration-500 ${
-            featuresHighlighted ? 'ring-1 ring-amber-500/50 bg-amber-500/[0.03]' : ''
-          }`}
-        >
-          <TechnicalGrid />
-          <div className="px-6">
-            <SectionHeader title="Features" subtitle="What the reader does" />
-          </div>
+      <FinalCta user={user} Button={ReadimentaryButton} onStart={() => (user ? onEnter() : setShowLogin(true))} />
 
-          <div className="relative max-w-7xl mx-auto px-4 md:px-6">
-            <div className={`rounded-3xl border bg-white/[0.03] transition-colors duration-500 overflow-hidden ${featuresHighlighted ? 'border-amber-500/40' : 'border-white/10'}`}>
-              <div className="px-4 md:px-6 py-8">
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7">
-                  <div>
-                    <p className="text-[11px] tracking-[0.24em] uppercase text-amber-500/80 font-bold mb-2">Reader capabilities</p>
-                    <h3 className="text-xl md:text-3xl font-bold tracking-tight text-white">Read PDFs at your pace.</h3>
-                  </div>
-                  <p className="text-xs leading-relaxed text-white/45 max-w-md">Four tools for importing, navigating, reading, and tracking PDFs.</p>
-                </div>
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 auto-rows-[minmax(210px,auto)]">
-                  <article className="group lg:col-span-7 lg:row-span-2 relative rounded-3xl border border-amber-500/20 bg-gradient-to-br from-amber-500/[0.09] via-black/30 to-black/60 p-7 md:p-9 overflow-hidden hover:border-amber-500/40 transition-colors">
-                    <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'linear-gradient(rgba(245,158,11,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(245,158,11,.18) 1px,transparent 1px)', backgroundSize: '32px 32px' }} />
-                    <div className="relative flex items-center justify-between mb-12"><span className="text-[11px] font-mono tracking-[0.2em] text-amber-500">01 / STREAM CORE</span><Zap size={20} className="text-amber-500" /></div>
-                    <div className="relative grid md:grid-cols-[1fr_210px] gap-8 items-end">
-                      <div><h4 className="text-2xl md:text-3xl font-black tracking-tight text-white mb-4">Start before parsing finishes.</h4><p className="text-sm leading-7 text-white/55 max-w-lg">Begin with the first page while the rest of the PDF is processed in the background.</p></div>
-                      <svg viewBox="0 0 210 210" className="w-full max-w-[180px] md:max-w-[210px] mx-auto" aria-hidden="true">
-                        <circle cx="105" cy="105" r="88" fill="none" stroke="white" strokeOpacity=".06" strokeWidth="6" />
-                        <circle className="metric-ring" cx="105" cy="105" r="88" pathLength="1" fill="none" stroke="#f59e0b" strokeWidth="6" strokeLinecap="round" strokeDasharray=".34 .66" transform="rotate(-90 105 105)" style={{'--ring-end':'.66'}} />
-                        <g opacity=".35"><rect x="96" y="52" width="58" height="80" rx="6" fill="#0b0b0b" stroke="white" strokeOpacity=".3" /></g>
-                        <g opacity=".6"><rect x="84" y="62" width="58" height="80" rx="6" fill="#0b0b0b" stroke="white" strokeOpacity=".35" /></g>
-                        <rect x="70" y="74" width="60" height="82" rx="6" fill="#0d0d0d" stroke="#f59e0b" strokeOpacity=".75" />
-                        <g stroke="#f59e0b" strokeOpacity=".7" strokeWidth="2" strokeLinecap="round"><path d="M80 90h40M80 100h32M80 110h38" /></g>
-                        <g stroke="white" strokeOpacity=".18" strokeWidth="2" strokeLinecap="round"><path d="M80 122h36M80 132h28M80 142h34" /></g>
-                        <path d="M100 82v66" stroke="#2dd4bf" strokeOpacity=".55" strokeDasharray="2 3" />
-                        <circle cx="105" cy="17" r="4" fill="#f59e0b" /><circle cx="105" cy="17" r="9" fill="#f59e0b" fillOpacity=".15" />
-                        <text x="138" y="182" fill="#2dd4bf" fontSize="10" fontFamily="ui-monospace, monospace">P.01 LIVE</text>
-                      </svg>
-                    </div>
-                    <div className="relative mt-9 flex items-center gap-3 text-[11px] uppercase tracking-[0.15em] text-white/35"><span className="w-2 h-2 rounded-full bg-teal-400 animate-pulse"/> Reader ready before document completion</div>
-                  </article>
-
-                  <article className="group lg:col-span-5 relative rounded-3xl border border-teal-500/20 bg-teal-500/[0.045] p-7 overflow-hidden hover:border-teal-500/40 transition-colors">
-                    <div className="flex items-start justify-between mb-6"><div><span className="text-[11px] font-mono tracking-[0.2em] text-teal-400">02 / OPTICAL MAP</span><h4 className="text-xl font-bold text-white mt-3">Adaptive ORP alignment</h4></div><Eye size={20} className="text-teal-400"/></div>
-                    <div className="relative h-20 rounded-xl border-y border-white/[0.07] flex items-center justify-center mb-5"><div className="absolute h-full w-px bg-teal-400/60"/><div className="text-3xl font-serif tracking-tight"><span className="text-white/35">fo</span><span className="text-teal-400 font-bold">c</span><span className="text-white/35">used</span></div></div>
-                    <p className="text-xs leading-6 text-white/50">Words stay aligned around a consistent focal point as their length changes.</p>
-                  </article>
-
-                  <article className="group lg:col-span-3 relative rounded-3xl border border-white/10 bg-white/[0.025] p-6 overflow-hidden hover:border-pink-500/30 transition-colors">
-                    <Layers3 size={19} className="text-pink-400 mb-7"/><div className="text-[11px] font-mono text-white/25 mb-2">03 / STRUCTURE</div><h4 className="text-lg font-bold text-white mb-3">Chapter intelligence</h4><p className="text-xs leading-5 text-white/45">Headings become navigable sections with independent progress.</p>
-                    <div className="mt-6 space-y-2">{[72,48,86].map((width,index)=><div key={width} className="flex items-center gap-2"><span className="text-[11px] text-white/20">0{index+1}</span><div className="h-1 rounded-full bg-pink-400/30" style={{width:`${width}%`}}/></div>)}</div>
-                  </article>
-
-                  <article className="group lg:col-span-2 relative rounded-3xl border border-white/10 bg-black/35 p-6 overflow-hidden hover:border-white/25 transition-colors">
-                    <Lock size={18} className="text-amber-500 mb-7"/><div className="text-[11px] font-mono text-white/25 mb-2">04 / LOCAL</div><h4 className="text-base font-bold text-white mb-3">Private by architecture</h4><p className="text-[11px] leading-5 text-white/40">PDF bytes stay inside IndexedDB on your device.</p><div className="absolute bottom-5 right-5 w-9 h-9 rounded-full border border-amber-500/20 flex items-center justify-center"><div className="w-2 h-2 rounded-full bg-amber-500"/></div>
-                  </article>
-                </div>
-              </div>
-
-              <div className="mx-4 md:mx-6 mb-8 rounded-2xl border border-white/10 bg-gradient-to-r from-amber-500/[0.06] via-white/[0.025] to-teal-500/[0.06] p-6 md:p-8">
-                <div className="flex items-center gap-3 mb-7">
-                  <div className="w-2 h-2 rounded-full bg-teal-400 shadow-[0_0_14px_rgba(45,212,191,0.8)]" />
-                  <span className="text-[11px] tracking-[0.22em] uppercase font-bold text-white/60">Live ingestion sequence</span>
-                </div>
-                <div className="relative grid grid-cols-1 md:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] gap-4 md:gap-2 items-center">
-                  <div className="rounded-2xl bg-black/25 p-5"><div className="w-8 h-8 rounded-full border border-amber-500/30 flex items-center justify-center text-[11px] font-mono text-amber-500 mb-4">I</div><b className="block text-xs uppercase tracking-[0.12em] text-white mb-2">Ingest locally</b><p className="text-[11px] leading-5 text-white/40">Validate the PDF without sending its bytes to a cloud vault.</p></div>
-                  <ArrowRight size={14} className="hidden md:block text-white/20"/>
-                  <div className="border-l-2 border-teal-400/40 pl-5 py-3"><div className="flex items-center gap-2 text-[11px] font-mono text-teal-400 mb-4"><span className="w-2 h-2 bg-teal-400 animate-pulse"/> LIVE</div><b className="block text-xs uppercase tracking-[0.12em] text-white mb-2">Release page one</b><p className="text-[11px] leading-5 text-white/40">The first readable word array enters the player immediately.</p></div>
-                  <ArrowRight size={14} className="hidden md:block text-white/20"/>
-                  <div className="relative p-5"><div className="absolute top-5 right-5 w-7 h-7 rotate-45 border border-pink-500/30"/><div className="text-[11px] font-mono text-pink-400 mb-5">MAP / 03</div><b className="block text-xs uppercase tracking-[0.12em] text-white mb-2">Build structure</b><p className="text-[11px] leading-5 text-white/40">Index pages, chapters, sentences, and optical anchors.</p></div>
-                  <ArrowRight size={14} className="hidden md:block text-white/20"/>
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-5"><div className="flex items-center justify-between mb-4"><span className="text-[11px] font-mono text-white/30">READ / 04</span><Play size={13} className="text-amber-500"/></div><b className="block text-xs uppercase tracking-[0.12em] text-white mb-2">Stay ahead</b><p className="text-[11px] leading-5 text-white/40">Background parsing continues beyond the reader’s current pace.</p></div>
-                </div>
-              </div>
-
-              <div className="mx-4 md:mx-6 mb-6 border-l-2 border-amber-500/40 pl-4">
-                <h4 className="text-[11px] font-bold tracking-[0.2em] uppercase text-amber-500 mb-2">A note of caution</h4>
-                <p className="text-sm text-white/70 leading-relaxed">
-                  RSVP is excellent for linear content like articles or emails, but can be less ideal for highly technical material or poetry where you need to pause and reflect.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ... (rest of sections: stats, pricing, faq, footer, modal remain identical) */}
-      
-      {/* --- STATS BAR --- */}
-      <div className="order-[55] w-full bg-white/5 border-y border-white/5 py-8 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8">
-          {[
-            { icon: <Lock size={20}/>, label: "Private Local Data" },
-            { icon: <Globe size={20}/>, label: "Works In Browser" },
-            { icon: <Cpu size={20}/>, label: "Fast Text Parsing" },
-            { icon: <Shield size={20}/>, label: "Progress Tracking" }
-          ].map((item, i) => (
-            <div key={i} className="flex flex-col items-center text-center gap-3">
-              <div className="text-amber-500">{item.icon}</div>
-              <span className="text-[11px] tracking-[0.2em] uppercase font-bold text-white/40">{item.label}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <section className="order-[10] w-full py-10 md:py-12 px-4 md:px-6 max-w-[1440px] mx-auto border-t border-white/5">
-        <SectionHeader title="Reading Signals" subtitle="A clearer sense of value at a glance" />
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <article className="lg:col-span-8 relative rounded-3xl border border-white/10 bg-[#090909] overflow-hidden p-7 md:p-9 min-h-[390px]">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-5 mb-8"><div><div className="flex items-center gap-2 text-[11px] tracking-[0.18em] uppercase text-teal-400 mb-3"><Activity size={13}/> Live reading telemetry</div><h3 className="text-2xl md:text-3xl font-black text-white">Performance you can see.</h3></div><div className="flex items-center gap-2 rounded-full border border-teal-500/20 bg-teal-500/[0.06] px-3 py-2 text-[11px] uppercase tracking-[0.15em] text-teal-400"><span className="w-1.5 h-1.5 bg-teal-400 rounded-full animate-pulse"/> Session active</div></div>
-            <div className="grid sm:grid-cols-[1fr_1.6fr] gap-7 items-end">
-              <div><div className="text-6xl md:text-7xl font-black tracking-[-0.07em] text-white">450</div><div className="text-xs tracking-[0.2em] uppercase text-amber-500 mt-2">words per minute</div><p className="text-xs leading-6 text-white/40 mt-5">A productive default for fluent nonfiction—fast enough to create momentum, controlled enough to preserve context.</p></div>
-              <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4"><SignalChart value={92}/><div className="grid grid-cols-3 gap-2 mt-2 text-center"><div><b className="block text-sm text-white">01:42</b><span className="text-[11px] uppercase text-white/25">elapsed</span></div><div><b className="block text-sm text-white">734</b><span className="text-[11px] uppercase text-white/25">words</span></div><div><b className="block text-sm text-teal-400">92%</b><span className="text-[11px] uppercase text-white/25">focus</span></div></div></div>
-            </div>
-          </article>
-
-          <article className="lg:col-span-4 rounded-3xl border border-amber-500/20 bg-gradient-to-b from-amber-500/[0.08] to-black/30 p-7 flex flex-col justify-between min-h-[390px]">
-            <div className="flex items-center justify-between"><span className="text-[11px] font-mono text-amber-500">PACE ENVELOPE</span><Gauge size={20} className="text-amber-500"/></div>
-            <div className="relative w-48 h-48 mx-auto my-5"><svg viewBox="0 0 200 200" className="w-full h-full -rotate-90"><circle cx="100" cy="100" r="76" fill="none" stroke="white" strokeOpacity=".06" strokeWidth="12"/><circle className="metric-ring" cx="100" cy="100" r="76" pathLength="1" fill="none" stroke="#f59e0b" strokeWidth="12" strokeLinecap="round" strokeDasharray=".72 .28" style={{'--ring-end':'.28'}}/></svg><div className="absolute inset-0 flex flex-col items-center justify-center"><span className="text-2xl font-black text-white">300–900</span><span className="text-[11px] uppercase tracking-[0.18em] text-white/30 mt-2">WPM range</span></div></div>
-            <p className="text-xs leading-6 text-white/45">Dial down for technical density. Accelerate for review. The same focal rail supports every tier.</p>
-          </article>
-
-          <article className="lg:col-span-4 rounded-3xl border border-teal-500/20 bg-teal-500/[0.035] p-7 min-h-[245px]">
-            <ScanLine size={20} className="text-teal-400 mb-7"/><div className="text-4xl font-black text-white mb-2">100%</div><h3 className="text-sm font-bold uppercase tracking-[0.12em] text-teal-400 mb-3">Focal drift lock</h3><p className="text-xs leading-6 text-white/45">Optical word mapping keeps the recognition point fixed even as token geometry changes.</p>
-            <div className="relative mt-6 h-8 border-y border-white/[0.06]"><div className="absolute left-1/2 top-0 bottom-0 w-px bg-teal-400"/><div className="absolute left-[18%] right-[18%] top-1/2 h-px bg-gradient-to-r from-transparent via-teal-400/50 to-transparent"/></div>
-          </article>
-
-          <article className="lg:col-span-5 rounded-3xl border border-white/10 bg-white/[0.025] p-7 min-h-[245px] flex flex-col sm:flex-row gap-7 items-center">
-            <div className="shrink-0 relative w-28 h-32 rounded-xl border border-white/10 bg-black/30 flex items-center justify-center"><FileText size={34} className="text-white/25"/><div className="absolute -right-3 top-5 w-6 h-6 rounded-full bg-amber-500 text-black text-[11px] font-black flex items-center justify-center">01</div><div className="absolute -right-3 top-14 w-6 h-6 rounded-full bg-teal-400 text-black text-[11px] font-black flex items-center justify-center">12</div></div>
-            <div><div className="text-[11px] uppercase tracking-[0.18em] text-pink-400 mb-3">Dynamic ingestion</div><h3 className="text-xl font-bold text-white mb-3">Counts grow while you read.</h3><p className="text-xs leading-6 text-white/45">Page totals, word arrays, and chapter boundaries update without interrupting playback.</p></div>
-          </article>
-
-          <article className="lg:col-span-3 rounded-3xl border border-white/10 bg-black/35 p-7 min-h-[245px]">
-            <Database size={20} className="text-amber-500 mb-8"/><div className="text-4xl font-black text-white mb-2">0</div><h3 className="text-sm font-bold text-white mb-3">Cloud PDF copies</h3><p className="text-[11px] leading-5 text-white/40">Your source document remains local to the browser.</p><div className="mt-5 text-[11px] uppercase tracking-[0.14em] text-amber-500/60">IndexedDB / encrypted origin</div>
-          </article>
-        </div>
-      </section>
-
-
-      <section className="order-[20] w-full py-10 md:py-12 px-4 md:px-6 max-w-[1440px] mx-auto border-t border-white/5">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-9">
-          <div>
-            <div className="text-[11px] tracking-[0.24em] uppercase text-teal-400/70 font-bold mb-5">Selected reading modes</div>
-            <h2 className="text-3xl md:text-5xl font-black tracking-[-0.04em] text-white max-w-2xl leading-[1.05]">Different material. One engine that changes pace with you.</h2>
-          </div>
-          <p className="text-sm leading-6 text-white/45 max-w-sm">Four practical workflows for turning a static document into a deliberate reading session.</p>
-        </div>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <article className="lg:col-span-7 relative rounded-3xl border border-amber-500/20 bg-gradient-to-br from-amber-500/[0.08] to-[#080808] p-7 md:p-9 overflow-hidden min-h-[420px]">
-            <div className="flex items-center justify-between mb-8"><span className="text-[11px] uppercase tracking-[0.2em] font-bold text-amber-500">Deep work / 01</span><span className="text-[11px] font-mono text-white/25">45:00 BLOCK</span></div>
-            <div className="grid md:grid-cols-[1fr_150px] gap-8">
-              <div><h3 className="text-2xl md:text-3xl font-black text-white mb-4">The focused chapter sprint</h3><p className="text-sm leading-7 text-white/45">A distraction-resistant session built around one chapter, one focal rail, and a pace calibrated for sustained comprehension.</p>
-                <div className="relative mt-9 h-32 border-y border-white/[0.07] flex items-center justify-center"><div className="absolute inset-y-0 left-1/2 w-px bg-amber-500/60"/><span className="text-4xl font-serif"><i className="not-italic text-white/25">atten</i><b className="text-amber-500">t</b><i className="not-italic text-white/25">ion</i></span><div className="absolute bottom-3 left-4 text-[11px] font-mono text-white/20">ORP LOCKED</div></div>
-              </div>
-              <aside className="rounded-2xl border border-white/10 bg-black/25 p-5"><div className="text-[11px] uppercase tracking-[0.15em] text-white/25 mb-6">Session plan</div><div className="space-y-5"><div><span className="text-2xl font-black text-white">420</span><small className="block text-[11px] uppercase text-amber-500">WPM target</small></div><div><span className="text-2xl font-black text-white">01</span><small className="block text-[11px] uppercase text-white/30">Chapter</small></div><div><span className="text-2xl font-black text-teal-400">88%</span><small className="block text-[11px] uppercase text-white/30">Focus score</small></div></div></aside>
-            </div>
-          </article>
-
-          <article className="lg:col-span-5 rounded-3xl border border-teal-500/20 bg-[#07100f] overflow-hidden min-h-[420px]">
-            <div className="px-7 py-6 border-b border-teal-500/15 flex items-center justify-between"><div><span className="text-[11px] uppercase tracking-[0.2em] text-teal-400">Research / 02</span><h3 className="text-xl font-bold text-white mt-2">High-volume first pass</h3></div><FileText size={20} className="text-teal-400"/></div>
-            <div className="p-7"><p className="text-xs leading-6 text-white/45 mb-7">Build a fast mental map before returning to the passages that deserve close analysis.</p><div className="font-mono text-[11px] divide-y divide-white/[0.06] border-y border-white/[0.06]"><div className="grid grid-cols-[42px_1fr_auto] py-4"><span className="text-white/20">P.01</span><span className="text-white/60">Abstract + premise</span><span className="text-teal-400">READ</span></div><div className="grid grid-cols-[42px_1fr_auto] py-4"><span className="text-white/20">P.04</span><span className="text-white/60">Primary evidence</span><span className="text-amber-500">FLAG</span></div><div className="grid grid-cols-[42px_1fr_auto] py-4"><span className="text-white/20">P.11</span><span className="text-white/60">Counterargument</span><span className="text-white/25">QUEUE</span></div></div><div className="mt-6 flex items-center gap-2 text-[11px] uppercase tracking-[0.14em] text-teal-400"><span className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse"/> 12 pages indexed</div></div>
-          </article>
-
-          <article className="lg:col-span-5 rounded-3xl border border-pink-500/20 bg-pink-500/[0.035] p-7 md:p-8 min-h-[310px]">
-            <div className="flex gap-6 items-start"><div className="relative shrink-0 w-20 h-28"><div className="absolute inset-0 translate-x-3 -translate-y-2 rounded-lg border border-pink-500/15"/><div className="absolute inset-0 translate-x-1 -translate-y-1 rounded-lg border border-pink-500/25"/><div className="relative h-full rounded-lg bg-pink-500/10 border border-pink-500/35 flex items-center justify-center"><BookOpen size={26} className="text-pink-400"/></div></div><div><span className="text-[11px] uppercase tracking-[0.2em] text-pink-400">Learning / 03</span><h3 className="text-xl font-bold text-white mt-3 mb-3">A repeatable study rhythm</h3><p className="text-xs leading-6 text-white/45">Turn a dense reading list into daily sessions with visible chapter progress and consistent timing.</p></div></div>
-            <div className="mt-8 grid grid-cols-[auto_1fr_auto] gap-4 items-center"><span className="text-[11px] font-mono text-white/25">DAY 06</span><div className="h-2 rounded-full bg-white/[0.06] overflow-hidden"><div className="h-full w-[64%] bg-gradient-to-r from-pink-500 to-amber-500 rounded-full"/></div><span className="text-[11px] font-mono text-pink-400">64%</span></div>
-          </article>
-
-          <article className="lg:col-span-7 relative rounded-3xl border border-white/10 bg-white/[0.025] p-7 md:p-8 min-h-[310px] overflow-hidden">
-            <div className="grid sm:grid-cols-[1fr_220px] gap-7 items-center"><div><span className="text-[11px] uppercase tracking-[0.2em] text-amber-500">Review / 04</span><h3 className="text-2xl font-bold text-white mt-3 mb-4">The last-mile knowledge scan</h3><p className="text-xs leading-6 text-white/45 max-w-md">Revisit familiar material at elevated speed while the focal rail keeps attention on meaning instead of line finding.</p><div className="mt-6 flex gap-5 text-[11px] uppercase tracking-[0.14em] text-white/30"><span>Instant replay</span><span>•</span><span>Focal lock</span></div></div><div className="relative h-44"><svg viewBox="0 0 220 170" className="w-full h-full"><path d="M25 138A88 88 0 01195 138" pathLength="1" fill="none" stroke="white" strokeOpacity=".08" strokeWidth="14" strokeLinecap="round"/><path className="metric-ring" d="M25 138A88 88 0 01170 72" pathLength="1" fill="none" stroke="#f59e0b" strokeOpacity=".8" strokeWidth="14" strokeLinecap="round" strokeDasharray="1" style={{'--ring-end':'0'}}/><path className="chart-line" pathLength="1" d="M110 138l53-60" stroke="#2dd4bf" strokeWidth="2"/><circle cx="110" cy="138" r="7" fill="#2dd4bf"/></svg><div className="absolute inset-0 flex items-center justify-center pt-14"><div className="text-center"><b className="block text-3xl text-white">780</b><span className="text-[11px] uppercase tracking-[0.14em] text-white/25">WPM review</span></div></div></div></div>
-          </article>
-        </div>
-      </section>
+      <ReadingMath />
 
       <section id="about" className="order-[58] w-full border-t border-white/[0.06] px-4 md:px-6 py-10 md:py-12">
         <div className="max-w-7xl mx-auto grid lg:grid-cols-[1.35fr_1fr] gap-8 lg:gap-14 items-start">

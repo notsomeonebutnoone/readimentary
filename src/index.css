@@ -384,3 +384,19 @@ p, li { text-wrap: pretty; }
   }
 }
 
+
+/* ============ LANDING STORY (lower landing sections) ============ */
+.story-highlight { box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.type-line { display: inline-block; max-width: calc(var(--chars, 20) * 1ch); }
+.type-caret { display: inline-block; animation: storyCaret 1s steps(1) infinite; }
+.scroll-reveal .type-line { width: 0; }
+.scroll-reveal.is-visible .type-line { animation: storyType calc(var(--chars, 20) * 45ms) steps(var(--chars, 20), end) 300ms both; }
+.scroll-reveal .after-type,
+.scroll-reveal .after-type-late { opacity: 0; }
+.scroll-reveal.is-visible .after-type { animation: fadeInUp .5s cubic-bezier(.16,1,.3,1) 1.1s both; }
+.scroll-reveal.is-visible .after-type-late { animation: fadeInUp .6s cubic-bezier(.16,1,.3,1) 1.4s both; }
+.scroll-reveal.is-visible .story-bar { transform-origin: bottom; animation: storyGrow .8s cubic-bezier(.16,1,.3,1) both; animation-delay: calc(1.5s + var(--row, 0) * 70ms); }
+.scroll-reveal.is-visible .story-row { animation: fadeInUp .45s cubic-bezier(.16,1,.3,1) both; animation-delay: calc(1.5s + var(--row, 0) * 90ms); }
+@keyframes storyType { from { width: 0; } to { width: calc(var(--chars, 20) * 1ch); } }
+@keyframes storyCaret { 50% { opacity: 0; } }
+@keyframes storyGrow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
