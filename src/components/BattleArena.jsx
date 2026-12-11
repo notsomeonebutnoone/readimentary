@@ -156,7 +156,9 @@ function RoundStage({ state, now, onSubmit, submitting }) {
       <div className="px-4 sm:px-6 py-10 sm:py-12 text-center">
         <div className="text-[11px] uppercase tracking-[0.16em] text-white/35">Round {index + 1} of {state.roundCount}</div>
         <div className="mt-2 text-sm text-white/60">Words flash at <span className="text-pink-300 font-semibold">{round.wpm} WPM</span>. Remember the sentence.</div>
-        <div key={seconds} className="mt-6 text-6xl sm:text-7xl font-bold tabular text-white animate-scale-in">{seconds}</div>
+        {seconds > 3
+          ? <div className="mt-6 text-3xl sm:text-4xl font-bold text-white/80">Get ready</div>
+          : <div key={seconds} className="mt-6 text-6xl sm:text-7xl font-bold tabular text-white animate-scale-in">{seconds}</div>}
       </div>
     );
   }
