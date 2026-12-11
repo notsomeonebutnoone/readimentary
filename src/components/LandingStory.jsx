@@ -25,7 +25,7 @@ const Kicker = ({ index, label, tone = 'amber', center = false }) => (
 // A small app-like window: three dots, a typed command, chips and a status line.
 const DemoWindow = ({ command, chips = [], status, tone = 'amber', children }) => (
   <div className="rounded-2xl border border-white/10 bg-[#0a0a0a] shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)] overflow-hidden">
-    <div className="px-5 pt-4 pb-5 border-b border-white/[0.06]">
+    <div className="px-4 sm:px-5 pt-4 pb-4 sm:pb-5 border-b border-white/[0.06]">
       <div className="flex items-center gap-1.5 mb-4" aria-hidden="true">
         <span className="w-2.5 h-2.5 rounded-full bg-amber-500/80" />
         <span className="w-2.5 h-2.5 rounded-full bg-teal-400/80" />
@@ -48,7 +48,7 @@ const DemoWindow = ({ command, chips = [], status, tone = 'amber', children }) =
         </div>
       )}
     </div>
-    <div className="after-type-late p-5 sm:p-6">{children}</div>
+    <div className="after-type-late p-4 sm:p-6">{children}</div>
   </div>
 );
 
@@ -59,7 +59,7 @@ const Step = ({ index, label, tone, title, text, checks, demo }) => (
       <h3 className="mt-3 text-[1.75rem] sm:text-3xl md:text-4xl font-bold tracking-[-0.03em] leading-[1.1] text-white">{title}</h3>
       <p className="mt-3 text-[15px] md:text-base leading-relaxed text-white/55 max-w-md">{text}</p>
       <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.025] max-w-md overflow-hidden">
-        <div className="px-5 py-3 border-b border-white/[0.06] font-mono text-[11px] tracking-[0.18em] uppercase text-white/35">What you get</div>
+        <div className="px-4 sm:px-5 py-3 border-b border-white/[0.06] font-mono text-[11px] tracking-[0.18em] uppercase text-white/35">What you get</div>
         <ul className="p-3 flex flex-wrap gap-2">
           {checks.map((item) => (
             <li key={item} className="flex items-center gap-2 rounded-full border border-white/10 bg-black/30 pl-3 pr-3.5 py-1.5 text-[13px] text-white/75">
@@ -87,7 +87,7 @@ const ImportDemo = () => (
   <DemoWindow command="import field-notes.pdf" chips={['214 pages', '61,840 words', '12 chapters']} status="Indexing on this device…" tone="amber">
     <div className="font-mono text-[13px] divide-y divide-white/[0.06]">
       {chapters.map((chapter, index) => (
-        <div key={chapter.title} className="story-row grid grid-cols-[2rem_1fr_auto_auto] items-center gap-3 py-3" style={{ '--row': index }}>
+        <div key={chapter.title} className="story-row grid grid-cols-[1.5rem_minmax(0,1fr)_auto_auto] sm:grid-cols-[2rem_minmax(0,1fr)_auto_auto] items-center gap-2.5 sm:gap-3 py-3" style={{ '--row': index }}>
           <span className="text-white/25 tabular">{String(index + 1).padStart(2, '0')}</span>
           <span className="text-white/75 truncate font-sans text-sm">{chapter.title}</span>
           <span className="text-white/35 tabular">{chapter.words.toLocaleString('en-US')}</span>
@@ -116,7 +116,7 @@ const FocusDemo = () => {
       <div className="relative h-36 sm:h-40 rounded-xl border-y border-white/[0.07] flex items-center justify-center" aria-live="off">
         <div className="absolute inset-y-0 left-1/2 w-px bg-teal-400/40" aria-hidden="true" />
         <div className="absolute top-3 left-1/2 -translate-x-1/2 w-2 h-2 rotate-45 border border-teal-400/60" aria-hidden="true" />
-        <p className="relative text-4xl sm:text-5xl font-serif tracking-tight grid grid-cols-[1fr_auto_1fr] w-full">
+        <p className="relative text-[2rem] sm:text-5xl font-serif tracking-tight grid grid-cols-[1fr_auto_1fr] w-full">
           <span className="text-right text-white/80">{word.slice(0, orp)}</span>
           <span className="text-teal-400 font-bold">{word[orp]}</span>
           <span className="text-left text-white/80">{word.slice(orp + 1)}</span>
@@ -151,7 +151,7 @@ const PaceDemo = () => (
       {paces.map((pace, index) => {
         const minutes = 6410 / pace.wpm;
         return (
-          <div key={pace.wpm} className="grid grid-cols-[5.5rem_1fr_4.5rem] items-center gap-3 sm:gap-4">
+          <div key={pace.wpm} className="grid grid-cols-[4.75rem_minmax(0,1fr)_3.75rem] sm:grid-cols-[5.5rem_minmax(0,1fr)_4.5rem] items-center gap-2.5 sm:gap-4">
             <div>
               <div className="text-sm text-white/80">{pace.label}</div>
               <div className="font-mono text-[12px] text-white/35 tabular">{pace.wpm} WPM</div>
@@ -178,11 +178,11 @@ const TrackDemo = () => {
   const total = week.reduce((sum, item) => sum + item.minutes, 0);
   return (
     <DemoWindow command="show this week" chips={['20 min daily goal', 'Target 450 WPM']} status="Example week" tone="amber">
-      <div className="grid grid-cols-3 gap-3 mb-6">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-6">
         {[['Time read', `${total} min`], ['Words read', '51,300'], ['Avg pace', '362 WPM']].map(([label, value]) => (
-          <div key={label} className="rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-3">
-            <div className="text-lg sm:text-2xl font-bold text-white tabular leading-tight">{value}</div>
-            <div className="mt-1 text-[11px] uppercase tracking-[0.14em] text-white/35">{label}</div>
+          <div key={label} className="rounded-xl border border-white/[0.07] bg-white/[0.02] px-2.5 sm:px-3 py-2.5 sm:py-3">
+            <div className="text-base sm:text-2xl font-bold text-white tabular leading-tight whitespace-nowrap">{value}</div>
+            <div className="mt-1 text-[10px] sm:text-[11px] uppercase tracking-[0.1em] sm:tracking-[0.14em] text-white/35">{label}</div>
           </div>
         ))}
       </div>
@@ -228,11 +228,11 @@ export function ReadingMath() {
           <span className="text-4xl md:text-5xl font-bold tracking-[-0.04em] text-amber-500 tabular">10 min</span>
           <span className="text-3xl text-white/30">=</span>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-6">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-5 sm:gap-y-6">
           {equation.map((item, index) => (
             <div key={item.wpm} className="relative text-left sm:pl-6">
               {index > 0 && <span className="hidden sm:block absolute left-0 top-3 text-[12px] text-white/25">or</span>}
-              <div className="text-3xl md:text-4xl font-bold tracking-[-0.03em] text-white tabular">{item.words.toLocaleString('en-US')}</div>
+              <div className="text-[1.75rem] sm:text-3xl md:text-4xl font-bold tracking-[-0.03em] text-white tabular">{item.words.toLocaleString('en-US')}</div>
               <div className="mt-1 text-[13px] text-white/45">words</div>
               <div className="mt-1 font-mono text-[12px] text-teal-400/80 tabular">at {item.wpm} WPM</div>
             </div>
@@ -249,19 +249,19 @@ export function ReadingMath() {
               role="tab"
               aria-selected={index === active}
               onClick={() => setActive(index)}
-              className={`rounded-full px-4 py-2 text-[13px] transition-colors ${index === active ? 'bg-white text-black font-semibold' : 'border border-white/10 text-white/60 hover:text-white hover:border-white/25'}`}
+              className={`rounded-full px-3.5 sm:px-4 py-2 text-[13px] transition-colors ${index === active ? 'bg-white text-black font-semibold' : 'border border-white/10 text-white/60 hover:text-white hover:border-white/25'}`}
             >
               {item.label} <span className="tabular opacity-60">· {item.wpm}</span>
             </button>
           ))}
         </div>
         <div role="tabpanel" className="rounded-2xl border border-white/10 bg-[#0a0a0a] overflow-hidden">
-          <div className="grid grid-cols-[1fr_auto_6.5rem] gap-4 px-5 py-3 border-b border-white/[0.06] font-mono text-[11px] uppercase tracking-[0.16em] text-white/35">
-            <span>Material</span><span className="text-right">Length</span><span className="text-right">At {pace.wpm} WPM</span>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_5rem] sm:grid-cols-[minmax(0,1fr)_auto_6.5rem] gap-3 sm:gap-4 px-4 sm:px-5 py-3 border-b border-white/[0.06] font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.12em] sm:tracking-[0.16em] text-white/35">
+            <span>Material</span><span className="text-right">Length</span><span className="text-right"><span className="hidden sm:inline">At </span>{pace.wpm} WPM</span>
           </div>
           {materials.map((item) => (
-            <div key={item.name} className="grid grid-cols-[1fr_auto_6.5rem] gap-4 px-5 py-3.5 border-b border-white/[0.04] last:border-b-0 items-baseline">
-              <span className="text-sm text-white/80">{item.name}</span>
+            <div key={item.name} className="grid grid-cols-[minmax(0,1fr)_auto_5rem] sm:grid-cols-[minmax(0,1fr)_auto_6.5rem] gap-3 sm:gap-4 px-4 sm:px-5 py-3 sm:py-3.5 border-b border-white/[0.04] last:border-b-0 items-baseline">
+              <span className="text-sm text-white/80 leading-snug">{item.name}</span>
               <span className="text-right font-mono text-[13px] text-white/40 tabular">{item.words.toLocaleString('en-US')}</span>
               <span className="text-right font-mono text-[13px] text-teal-300 tabular">{formatMinutes(item.words / pace.wpm)}</span>
             </div>
@@ -326,8 +326,8 @@ export function FinalCta({ user, onStart, Button }) {
           </button>{' '}
           focus on for your next PDF.
         </h2>
-        <p className="mt-4 text-base text-white/50">Free to start. Your PDFs stay on your device.</p>
-        <div className="mt-7 flex justify-center">
+        <p className="mt-3 md:mt-4 text-[15px] md:text-base text-white/50">Free to start. Your PDFs stay on your device.</p>
+        <div className="mt-6 md:mt-7 flex justify-center">
           <Button onClick={onStart}>{user ? 'Open your library' : 'Start reading free'}</Button>
         </div>
       </div>

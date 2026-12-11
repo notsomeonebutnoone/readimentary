@@ -681,14 +681,14 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
         <div className="max-w-4xl mx-auto text-center mb-8">
           <p className="font-mono text-[12px] tracking-[0.18em] uppercase text-white/40">Pricing</p>
           <h2 className="mt-3 text-3xl sm:text-4xl md:text-5xl font-bold tracking-[-0.04em] leading-[1.05] text-white">Start free. Pay once for Pro.</h2>
-          <p className="mt-3 text-base text-white/50">No subscription. Try it on a real book first.</p>
+          <p className="mt-3 text-[15px] md:text-base text-white/50">No subscription. Try it on a real book first.</p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 max-w-4xl mx-auto items-stretch">
           {[
             { ...PLANS.free, key: 'free', color: 'amber', cta: 'Start reading free' },
             { ...PLANS.pro, key: 'pro', color: 'teal', recommended: true, cta: isPro(user) ? 'Pro is active' : `Get Pro · ${PLANS.pro.price}` }
           ].map((plan) => (
-            <article key={plan.key} className={`relative rounded-3xl border p-6 md:p-7 flex flex-col bg-white/[0.025] ${plan.recommended ? 'border-teal-500/45 shadow-[0_0_60px_rgba(45,212,191,0.07)]' : 'border-white/10'}`}>
+            <article key={plan.key} className={`relative rounded-3xl border p-5 sm:p-6 md:p-7 flex flex-col bg-white/[0.025] ${plan.recommended ? 'border-teal-500/45 shadow-[0_0_60px_rgba(45,212,191,0.07)]' : 'border-white/10'}`}>
               <div className="flex items-center justify-between min-h-7 mb-5">
                 <span className="text-[11px] font-mono tracking-[0.18em] text-white/45">{plan.name.toUpperCase()}</span>
                 {plan.badge && <span className="rounded-full border border-teal-500/25 bg-teal-500/10 px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-teal-400">{plan.badge}</span>}
