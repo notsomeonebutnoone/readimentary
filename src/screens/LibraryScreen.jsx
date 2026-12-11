@@ -29,9 +29,9 @@ export default function LibraryScreen({
               <BrandLockup size={22} />
             </button>
             {showPlan && (pro ? (
-              <span className="rounded-full border border-teal-500/30 bg-teal-500/10 px-3 py-1 text-[10px] md:text-[9px] font-bold uppercase tracking-[0.18em] text-teal-300">Pro</span>
+              <span className="rounded-full border border-teal-500/30 bg-teal-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-teal-300">Pro</span>
             ) : (
-              <button onClick={onUpgrade} className="inline-flex items-center gap-2 rounded-full border border-teal-500/30 bg-teal-500/10 px-3 py-1 text-[10px] md:text-[9px] font-bold uppercase tracking-[0.18em] text-teal-300 hover:bg-teal-500/20 transition-colors" title="Upgrade to Pro">
+              <button onClick={onUpgrade} className="inline-flex items-center gap-2 rounded-full border border-teal-500/30 bg-teal-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-teal-300 hover:bg-teal-500/20 transition-colors" title="Upgrade to Pro">
                 <Zap size={11} /> Free · {Math.min(library.length, FREE_BOOK_LIMIT)}/{FREE_BOOK_LIMIT} book · Upgrade
               </button>
             ))}
@@ -42,7 +42,7 @@ export default function LibraryScreen({
               <button
                 onClick={onUploadClick}
                 disabled={isImporting}
-                className="relative z-10 w-full flex items-center justify-center gap-2 sm:gap-3 backdrop-blur-xl border border-amber-500/30 bg-amber-500/10 text-amber-500 px-3 sm:px-8 py-3 sm:py-4 font-bold tracking-[0.14em] sm:tracking-[0.2em] transition-all duration-300 hover:-translate-x-1 hover:-translate-y-1 active:translate-x-0 active:translate-y-0 text-[10px] sm:text-xs uppercase"
+                className="relative z-10 w-full flex items-center justify-center gap-2 sm:gap-3 backdrop-blur-xl border border-amber-500/30 bg-amber-500/10 text-amber-500 px-3 sm:px-8 py-3 sm:py-4 font-bold tracking-[0.14em] sm:tracking-[0.2em] transition-all duration-300 hover:-translate-x-1 hover:-translate-y-1 active:translate-x-0 active:translate-y-0 text-[11px] sm:text-xs uppercase"
               >
                 {isImporting ? <Loader2 className="animate-spin" size={16} /> : <Upload size={16} />}
                 IMPORT
@@ -53,7 +53,7 @@ export default function LibraryScreen({
             <div className="relative block sm:inline-block group">
               <button
                 onClick={onDashboardClick}
-                className="relative z-10 w-full flex items-center justify-center gap-2 sm:gap-3 backdrop-blur-xl border border-amber-500/30 bg-amber-500/10 text-amber-500 px-3 sm:px-8 py-3 sm:py-4 font-bold tracking-[0.14em] sm:tracking-[0.2em] transition-all duration-300 hover:-translate-x-1 hover:-translate-y-1 active:translate-x-0 active:translate-y-0 text-[10px] sm:text-xs uppercase"
+                className="relative z-10 w-full flex items-center justify-center gap-2 sm:gap-3 backdrop-blur-xl border border-amber-500/30 bg-amber-500/10 text-amber-500 px-3 sm:px-8 py-3 sm:py-4 font-bold tracking-[0.14em] sm:tracking-[0.2em] transition-all duration-300 hover:-translate-x-1 hover:-translate-y-1 active:translate-x-0 active:translate-y-0 text-[11px] sm:text-xs uppercase"
                 title="Open dashboard"
               >
                 <LayoutDashboard size={16} className="shrink-0" />
@@ -65,7 +65,7 @@ export default function LibraryScreen({
             <div className="relative block sm:inline-block group">
               <button
                 onClick={onHomeClick}
-                className="relative z-10 w-full flex items-center justify-center gap-2 sm:gap-3 backdrop-blur-xl border border-amber-500/30 bg-amber-500/10 text-amber-500 px-3 sm:px-8 py-3 sm:py-4 font-bold tracking-[0.14em] sm:tracking-[0.2em] transition-all duration-300 hover:-translate-x-1 hover:-translate-y-1 active:translate-x-0 active:translate-y-0 text-[10px] sm:text-xs uppercase"
+                className="relative z-10 w-full flex items-center justify-center gap-2 sm:gap-3 backdrop-blur-xl border border-amber-500/30 bg-amber-500/10 text-amber-500 px-3 sm:px-8 py-3 sm:py-4 font-bold tracking-[0.14em] sm:tracking-[0.2em] transition-all duration-300 hover:-translate-x-1 hover:-translate-y-1 active:translate-x-0 active:translate-y-0 text-[11px] sm:text-xs uppercase"
                 title="Return to home"
               >
                 HOME
@@ -79,7 +79,7 @@ export default function LibraryScreen({
         <div className="mb-10 sm:mb-16 text-center pt-4 sm:pt-8">
           <h2 className="text-2xl sm:text-3xl font-bold tracking-[0.3em] sm:tracking-[0.4em] text-white mb-4 uppercase">Library</h2>
           <div className="w-24 h-[1px] bg-amber-500 mx-auto mb-6" />
-          <p className="text-white/40 text-[10px] tracking-[0.3em] uppercase">Your Document Collection</p>
+          <p className="text-white/40 text-[11px] tracking-[0.3em] uppercase">Your document collection</p>
         </div>
 
         <div className="space-y-4">
@@ -88,8 +88,8 @@ export default function LibraryScreen({
               <div className="w-20 h-20 bg-amber-500/10 rounded-3xl flex items-center justify-center text-amber-500/50 mb-6 border border-amber-500/20">
                 <Book size={40} />
               </div>
-              <h3 className="text-xl font-bold text-white/60 mb-2 tracking-[0.2em] uppercase">No Documents</h3>
-              <p className="text-sm text-white/40 mb-8 tracking-[0.2em] uppercase">Upload your first PDF to begin</p>
+              <h3 className="text-xl font-bold text-white/60 mb-2 tracking-[0.2em] uppercase">No documents yet</h3>
+              <p className="text-sm text-white/40 mb-8 tracking-[0.2em] uppercase">Import a PDF to start reading</p>
               <ReadimentaryButton onClick={onUploadClick}>
                 <Upload size={18} /> UPLOAD PDF <ArrowRight size={18} />
               </ReadimentaryButton>
@@ -99,15 +99,19 @@ export default function LibraryScreen({
               <div
                 key={book.id}
                 onClick={() => onBookClick(book)}
-                className="group bg-white/5 backdrop-blur-xl border border-white/10 hover:border-amber-500/30 p-4 sm:p-8 rounded-2xl cursor-pointer transition-all duration-300 flex justify-between items-center gap-3 hover:bg-white/10"
+                onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onBookClick(book); } }}
+                role="button"
+                tabIndex={0}
+                aria-label={`Open ${book.title}`}
+                className="group bg-white/[0.04] backdrop-blur-xl border border-white/10 hover:border-amber-500/30 p-4 sm:p-6 rounded-2xl cursor-pointer transition-all duration-300 flex justify-between items-center gap-3 hover:bg-white/[0.07]"
               >
                 <div className="flex items-center gap-4 sm:gap-6 min-w-0">
                   <div className="w-11 h-11 sm:w-14 sm:h-14 shrink-0 bg-amber-500/10 rounded-2xl flex items-center justify-center text-amber-500 transition-all group-hover:bg-amber-500/20 group-hover:scale-105 border border-amber-500/20">
-                    <Book size={28} />
+                    <Book size={22} />
                   </div>
-                  <div>
-                    <h3 className="text-sm sm:text-lg font-bold group-hover:text-amber-400 transition-colors tracking-[0.06em] sm:tracking-[0.1em] uppercase text-white break-words line-clamp-2">{book.title}</h3>
-                    <p className="text-[10px] text-white/40 font-mono tracking-[0.2em] uppercase mt-2">
+                  <div className="min-w-0">
+                    <h3 className="text-base sm:text-lg font-semibold leading-snug group-hover:text-amber-400 transition-colors text-white break-words line-clamp-2">{book.title}</h3>
+                    <p className="text-[11px] text-white/45 font-mono tabular tracking-[0.16em] uppercase mt-2">
                       {(book.words?.length || 0).toLocaleString()} words
                       {book.status === 'processing' && ` · parsing ${book.parsedPages || 0}/${book.totalPages || '…'} pages`}
                     </p>

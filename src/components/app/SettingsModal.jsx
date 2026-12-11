@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
 
 export default function SettingsModal({
@@ -12,20 +12,26 @@ export default function SettingsModal({
   showORP,
   setShowORP
 }) {
+  useEffect(() => {
+    if (!showSettings) return undefined;
+    const onKey = (event) => { if (event.key === 'Escape') setShowSettings(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showSettings, setShowSettings]);
   if (!showSettings) return null;
 
   return (
     <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-50 flex items-center justify-center p-4 sm:p-6" onClick={() => setShowSettings(false)}>
-      <div className="bg-zinc-900 border border-white/10 w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl p-6 sm:p-8 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-labelledby="settings-title" className="overlay-scroll animate-scale-in bg-[#0e0e0e] border border-white/10 w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl p-6 sm:p-8 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-center mb-8">
-          <h3 className="text-xl font-bold tracking-[0.2em] text-amber-500 uppercase">ENGINE SETUP</h3>
-          <button onClick={() => setShowSettings(false)} className="p-2 text-white/40 hover:text-white hover:bg-white/10 rounded-xl transition-all">
+          <h3 id="settings-title" className="text-xl font-bold tracking-[0.2em] text-amber-500 uppercase">Reader settings</h3>
+          <button onClick={() => setShowSettings(false)} aria-label="Close settings" className="w-10 h-10 -mr-2 flex items-center justify-center rounded-full text-white/40 hover:text-white hover:bg-white/5 transition-colors">
             <X size={20} />
           </button>
         </div>
         <div className="space-y-6">
           <div>
-            <label className="text-[10px] font-bold text-white/50 tracking-[0.2em] uppercase mb-4 block">Typography</label>
+            <label className="text-[11px] font-bold text-white/50 tracking-[0.2em] uppercase mb-4 block">Typography</label>
             <div className="grid grid-cols-1 gap-3">
               {fonts.map((f) => (
                 <button
@@ -44,7 +50,7 @@ export default function SettingsModal({
             </div>
           </div>
           <div>
-            <label className="text-[10px] font-bold text-white/50 tracking-[0.2em] uppercase mb-4 block">Glyph Size</label>
+            <label className="text-[11px] font-bold text-white/50 tracking-[0.2em] uppercase mb-4 block">Glyph Size</label>
             <input type="range" min="32" max="120" value={fontSize} onChange={(e) => setFontSize(parseInt(e.target.value))} className="w-full accent-amber-500" />
             <div className="text-right mt-2 text-xs text-white/40 font-mono">{fontSize}px</div>
           </div>

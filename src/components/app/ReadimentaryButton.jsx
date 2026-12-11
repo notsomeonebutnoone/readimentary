@@ -10,13 +10,14 @@ export default function ReadimentaryButton({ children, onClick, color = 'amber',
   return (
     <div className={`relative inline-block group ${className}`}>
       <button
+        type="button"
         onClick={onClick}
         className={`relative z-10 flex items-center gap-4 backdrop-blur-xl border ${colorStyles[color]} px-10 py-5 font-bold tracking-[0.2em] transition-all duration-300 hover:-translate-x-1 hover:-translate-y-1 active:translate-x-0 active:translate-y-0 text-xs uppercase`}
       >
         {children}
       </button>
       <div
-        className={`absolute inset-0 border ${colorStyles[color].split(' ')[1].replace('/30', '/10')} translate-x-1.5 translate-y-1.5 z-0 transition-transform duration-300 group-hover:translate-x-2 group-hover:translate-y-2`}
+        className={`absolute inset-0 border ${colorStyles[color].split(' ')[1].replace('/30', '/20')} translate-x-1.5 translate-y-1.5 z-0 transition-transform duration-300 group-hover:translate-x-2 group-hover:translate-y-2`}
       />
     </div>
   );

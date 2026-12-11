@@ -337,34 +337,50 @@ body {
 
 .safe-bottom { padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
 
-/* Reader characters: transform-based motion works on iOS Safari,
-   unlike animating an SVG rect's width. */
-@keyframes figure-visor-blink {
-  0%, 44%, 56%, 100% { transform: scaleX(1); }
-  48%, 52% { transform: scaleX(0.08); }
+/* ============ DESIGN SYSTEM PASS (same theme) ============ */
+:root {
+  --rd-ink: #050505;
+  --rd-surface: #0b0b0b;
+  --rd-amber: #f59e0b;
+  --rd-teal: #2dd4bf;
+  --rd-pink: #f472b6;
 }
-@keyframes figure-visor-pulse {
-  0%, 100% { opacity: 0.55; }
-  50% { opacity: 1; }
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
-@keyframes figure-item-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
+
+::selection {
+  background: rgb(245 158 11 / 0.32);
+  color: #fff;
 }
-@keyframes figure-beacon {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 1; }
+
+/* Headings even out their lines; paragraphs avoid a lone last word. */
+h1, h2, h3, h4 { text-wrap: balance; }
+p, li { text-wrap: pretty; }
+
+/* Numbers that change keep one width so nothing shifts. */
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* One focus style everywhere: amber, only for keyboard focus. */
+:where(a, button, input, select, textarea, summary, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid var(--rd-amber);
+  outline-offset: 3px;
+  border-radius: 6px;
 }
-.figure-visor-blink,
-.figure-visor-pulse,
-.figure-item,
-.figure-beacon {
-  transform-box: fill-box;
-  transform-origin: center;
+:where(input, select, textarea):focus-visible { outline-offset: 0; }
+
+/* Dialogs and drawers keep their scroll to themselves. */
+.overlay-scroll { overscroll-behavior: contain; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .figure-visor-blink { animation: figure-visor-blink 5s ease-in-out infinite; }
-  .figure-visor-pulse { animation: figure-visor-pulse 3.4s ease-in-out infinite; }
-  .figure-item { animation: figure-item-float 3.6s ease-in-out infinite; }
-  .figure-beacon { animation: figure-beacon 2.4s ease-in-out infinite; }
-}
+

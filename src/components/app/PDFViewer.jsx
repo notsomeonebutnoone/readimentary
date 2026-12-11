@@ -256,8 +256,8 @@ export default function PDFViewer({ pdfUrl, pdfData, currentWordIndex, totalWord
     <div className="h-full flex flex-col bg-[#050505] border-l border-white/5">
       <div className="p-4 border-b border-white/5 flex items-center justify-between bg-white/5 backdrop-blur-xl">
         <div className="flex items-center gap-3">
-          <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/50">Original PDF</span>
-          <span className="hidden xl:inline text-[9px] tracking-[0.14em] uppercase text-amber-400/60">Click any word to seek</span>
+          <span className="text-[11px] font-bold tracking-[0.2em] uppercase text-white/50">Original PDF</span>
+          <span className="hidden xl:inline text-[11px] tracking-[0.14em] uppercase text-amber-400/60">Click any word to seek</span>
         </div>
         {numPages > 0 && (
           <div className="flex items-center gap-2">
@@ -271,7 +271,7 @@ export default function PDFViewer({ pdfUrl, pdfData, currentWordIndex, totalWord
             >
               <span aria-hidden="true">←</span>
             </button>
-            <span className="min-w-[88px] text-center text-[10px] font-bold tracking-[0.16em] uppercase text-white/40">
+            <span className="min-w-[88px] text-center text-[11px] font-bold tracking-[0.16em] uppercase text-white/40">
               Page {page} / {numPages}
             </span>
             <button

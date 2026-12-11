@@ -103,7 +103,7 @@ const ChapterParsingScene = ({ currentBook }) => {
       `}</style>
       <div className="grid md:grid-cols-[1fr_auto] gap-5 items-center px-6 md:px-8 pt-7 pb-6">
         <div className="text-left">
-          <div className="flex items-center gap-2 text-[10px] md:text-[9px] tracking-[0.2em] uppercase font-bold text-teal-400 mb-3">
+          <div className="flex items-center gap-2 text-[11px] tracking-[0.2em] uppercase font-bold text-teal-400 mb-3">
             <span className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse" /> Chapter map in progress
           </div>
           <h3 className="text-xl md:text-2xl font-bold text-white">The reading crew is working ahead.</h3>
@@ -116,7 +116,7 @@ const ChapterParsingScene = ({ currentBook }) => {
         </div>
       </div>
       <div className="border-t border-white/[0.06] bg-black/20 px-6 md:px-8 py-4">
-        <div className="flex items-center justify-between gap-4 mb-2 text-[10px] md:text-[9px] font-mono uppercase tracking-[0.12em]">
+        <div className="flex items-center justify-between gap-4 mb-2 text-[11px] font-mono uppercase tracking-[0.12em]">
           <span className="text-white/40">Page {parsedPages.toLocaleString()} of {totalPages ? totalPages.toLocaleString() : '…'}</span>
           <span className="text-teal-400">{progress === null ? 'Scanning' : `${Math.round(progress)}%`}</span>
         </div>
@@ -162,16 +162,16 @@ export default function ChaptersScreen({ currentBook, chapterProgressMap, startC
           onClick={() => navigateTo('library')}
           className="mb-8 sm:mb-12 text-white/50 hover:text-white flex items-center gap-2 font-bold tracking-[0.2em] text-xs uppercase transition-all hover:translate-x-[-2px]"
         >
-          <ChevronLeft size={16} /> BACK TO LIBRARY
+          <ChevronLeft size={16} /> Back to library
         </button>
 
         <div className="mb-10 sm:mb-16 text-center pt-2 sm:pt-8">
-          <h2 className="text-xl sm:text-3xl font-bold tracking-[0.12em] sm:tracking-[0.3em] text-white mb-4 uppercase break-words">{currentBook.title}</h2>
+          <h2 className="text-2xl sm:text-4xl font-bold tracking-[-0.02em] leading-tight text-white mb-5 max-w-3xl mx-auto break-words">{currentBook.title}</h2>
           <div className="w-24 h-[1px] bg-amber-500 mx-auto mb-6" />
-          <p className="text-white/40 text-[10px] tracking-[0.3em] uppercase">
+          <p className="text-white/40 text-[11px] tracking-[0.3em] uppercase">
             {isProcessing ? 'Finding chapters' : hasDetectedChapters ? 'Select chapter' : 'Document ready'}
           </p>
-          <div className="mt-6 inline-flex items-center gap-3 rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 text-[10px] md:text-[9px] tracking-[0.14em] uppercase text-white/45">
+          <div className="mt-6 inline-flex items-center gap-3 rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 text-[11px] tracking-[0.14em] uppercase text-white/45">
             <span className={`w-1.5 h-1.5 rounded-full ${currentBook.status === 'processing' ? 'bg-teal-400 animate-pulse' : 'bg-amber-500'}`} />
             {currentBook.status === 'processing'
               ? `Parsing page ${currentBook.parsedPages || 1} of ${currentBook.totalPages || '…'} · ${(currentBook.words?.length || 0).toLocaleString()} words ready`
@@ -188,7 +188,7 @@ export default function ChaptersScreen({ currentBook, chapterProgressMap, startC
                 <FileWarning size={22} className="text-amber-500" />
               </div>
               <div className="flex-1">
-                <span className="text-[10px] md:text-[9px] font-bold tracking-[0.2em] uppercase text-amber-500/80">Chapter detection unavailable</span>
+                <span className="text-[11px] font-bold tracking-[0.2em] uppercase text-amber-500/80">Chapter detection unavailable</span>
                 <h3 className="text-xl md:text-2xl font-bold text-white mt-3">We couldn’t identify chapter headings in this PDF.</h3>
                 <p className="text-sm leading-7 text-white/50 mt-3 max-w-2xl">The document was imported successfully. This can happen with scanned files, image-based pages, or headings that are not encoded as recognizable text. You can still read the complete document from the beginning.</p>
                 <button type="button" onClick={readFullDocument} disabled={!currentBook.words?.length} className="mt-7 inline-flex items-center gap-3 border border-amber-500/30 bg-amber-500/10 px-6 py-4 text-xs font-bold tracking-[0.16em] uppercase text-amber-500 hover:bg-amber-500/15 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
@@ -211,18 +211,18 @@ export default function ChaptersScreen({ currentBook, chapterProgressMap, startC
                 }`}
               >
                 <div className="flex items-center gap-6 mb-4">
-                  <div onClick={() => startChapter(ch)} className="flex-1 cursor-pointer flex items-center gap-4 sm:gap-6 min-w-0">
-                    <span className="text-white/30 font-black text-lg sm:text-xl tracking-[0.1em] uppercase transition-colors group-hover:text-amber-500/50 flex-shrink-0">
+                  <button type="button" onClick={() => startChapter(ch)} aria-label={`Read ${ch.title}`} className="flex-1 cursor-pointer flex items-center gap-4 sm:gap-6 min-w-0 text-left">
+                    <span className="text-white/30 font-black font-mono tabular text-lg sm:text-xl transition-colors group-hover:text-amber-500/60 flex-shrink-0">
                       {(idx + 1).toString().padStart(2, '0')}
                     </span>
                     <span
-                      className="font-bold text-sm sm:text-lg group-hover:text-amber-400 transition-colors truncate max-w-md text-white tracking-[0.05em] uppercase"
+                      className="font-semibold text-base sm:text-lg group-hover:text-amber-400 transition-colors truncate min-w-0 max-w-xl text-white"
                       title={ch.title}
                     >
                       {ch.title}
                     </span>
-                    {isCompleted && <span className="text-amber-500/60 text-xs font-bold flex-shrink-0 ml-2">✓</span>}
-                  </div>
+                    {isCompleted && <span className="text-amber-500/60 text-xs font-bold flex-shrink-0 ml-2" aria-label="Finished">✓</span>}
+                  </button>
                 </div>
 
                 <div className="flex items-center gap-3 pl-0 sm:pl-8">
@@ -235,7 +235,7 @@ export default function ChaptersScreen({ currentBook, chapterProgressMap, startC
                     />
                   </div>
                   {chapterProgress > 0 && (
-                    <span className="text-[10px] text-white/30 font-mono tabular-nums flex-shrink-0 min-w-[2.5rem] text-right tracking-wider">
+                    <span className="text-[11px] text-white/30 font-mono tabular-nums flex-shrink-0 min-w-[2.5rem] text-right tracking-wider">
                       {Math.round(chapterProgress)}%
                     </span>
                   )}

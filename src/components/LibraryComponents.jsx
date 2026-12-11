@@ -50,7 +50,7 @@ export const BookGrid = ({ library, onBookClick, onDeleteClick }) => (
           </div>
           <div>
             <h3 className="font-bold text-lg group-hover:text-amber-400 transition-colors line-clamp-1">{book.title}</h3>
-            <p className="text-[10px] font-mono text-neutral-500 uppercase tracking-wider">{book.words.length.toLocaleString()} Words</p>
+            <p className="text-[11px] font-mono text-neutral-500 uppercase tracking-wider">{book.words.length.toLocaleString()} Words</p>
           </div>
         </div>
         <button 
@@ -69,11 +69,11 @@ const StatCard = ({ icon, label, value, sub }) => (
   <div className="bg-[#111] border border-neutral-900/50 p-6 rounded-[2rem] space-y-3">
     <div className="flex items-center gap-3">
       <div className="p-2 bg-black rounded-lg">{icon}</div>
-      <span className="text-[10px] font-black text-neutral-500 uppercase tracking-widest">{label}</span>
+      <span className="text-[11px] font-black text-neutral-500 uppercase tracking-widest">{label}</span>
     </div>
     <div>
       <div className="text-2xl font-black italic">{value}</div>
-      <div className="text-[10px] text-neutral-600 font-bold uppercase">{sub}</div>
+      <div className="text-[11px] text-neutral-600 font-bold uppercase">{sub}</div>
     </div>
   </div>
 );
