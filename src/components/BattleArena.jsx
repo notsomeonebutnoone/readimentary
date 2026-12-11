@@ -91,7 +91,7 @@ const Scoreboard = ({ state }) => {
       <div className="min-w-0 text-right">
         <div className="text-[11px] uppercase tracking-[0.16em] text-white/35">{state.solo ? 'Mode' : 'Opponent'}</div>
         {state.solo
-          ? <div className="text-sm text-white/60">Solo practice</div>
+          ? <div className="text-sm text-white/60">Speed test</div>
           : <div className="flex items-baseline justify-end gap-2 min-w-0"><span className="font-mono text-lg font-bold text-teal-300 tabular">{them?.points ?? 0}</span><span className="truncate text-sm text-white/80">{them?.name || '…'}</span></div>}
       </div>
     </div>

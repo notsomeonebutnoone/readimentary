@@ -632,7 +632,7 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
 
         <div className="relative w-full max-w-7xl px-4 md:px-6 flex flex-col lg:flex-row items-center justify-center gap-2 md:gap-8">
           <div
-            className="crew-stage relative w-full max-w-[700px] h-[230px] min-[400px]:h-[260px] sm:h-[340px] md:h-[420px] flex justify-center items-center"
+            className="crew-stage relative w-full max-w-[700px] h-[210px] min-[400px]:h-[240px] sm:h-[300px] md:h-[360px] flex justify-center items-center"
             style={{ transform: `translate(${(mousePos.x - 0.5) * 12}px, ${(mousePos.y - 0.5) * 8}px)` }}
           >
             <div
