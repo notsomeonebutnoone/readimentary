@@ -15,6 +15,7 @@
     "electron:build": "npm run build && electron-builder"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "@tailwindcss/postcss": "^4.1.18",
     "better-sqlite3": "^9.6.0",
     "electron": "^33.0.0",

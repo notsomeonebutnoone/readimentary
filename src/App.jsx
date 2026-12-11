@@ -131,7 +131,9 @@ export default function App() {
     let cancelled = false;
     const params = new URLSearchParams(window.location.search);
     const checkoutResult = params.get('checkout');
+    const authResult = params.get('auth');
     if (params.has('checkout') || params.has('auth')) window.history.replaceState({ screen: 'home' }, '', window.location.pathname);
+    if (authResult === 'error') { setAuthError('Google sign-in did not complete. Please try again.'); setLoginRequestKey((key) => key + 1); }
 
     api.providers().then(({ providers }) => { if (!cancelled) setAuthProviders(providers); }).catch(() => {});
 
@@ -143,6 +145,7 @@ export default function App() {
           const { user: serverUser } = await api.me();
           if (cancelled) return;
           loadWorkspaceFor(serverUser);
+          if (authResult === 'success') { navigateTo('library'); return; }
           if (checkoutResult === 'success') {
             if (serverUser.isPaid) { setNotice('Pro is active. Your library is now unlimited.'); return; }
             if (attempts === 0) setNotice('Payment received. Pro will switch on in a minute; refresh if it has not.');
@@ -488,7 +491,7 @@ export default function App() {
   // when this deployment has no API, so the live site keeps working until accounts launch.
   const handleEmailAuth = async ({ email, password }) => {
     setAuthError('');
-    const apiMissing = (err) => err.code === 'API_UNAVAILABLE' || err.status === 404;
+    const apiMissing = (err) => err.code === 'API_UNAVAILABLE' || err.code === 'ACCOUNTS_NOT_CONFIGURED' || err.status === 404;
     try {
       const { user: serverUser } = await api.login(email, password);
       return enterWorkspace(serverUser);

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { BookOpen, ArrowRight, Check, Zap, Shield, HelpCircle, User, X, Lock, Globe, Cpu, Menu, Play, Pause, RotateCcw, Gauge, Layers3, ScanLine, Database, Activity, FileText, Eye } from 'lucide-react';
 import { Link as ScrollLink } from 'react-scroll';
 import { PLANS, isPro } from './lib/plans';
+import { api } from './lib/apiClient';
 
 const TechnicalGrid = () => (
   <svg className="absolute inset-0 w-full h-full opacity-[0.13] pointer-events-none" viewBox="0 0 900 520" preserveAspectRatio="none" aria-hidden="true">
@@ -508,7 +509,8 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
   const handleSocialLogin = (provider) => {
     const key = provider.toLowerCase();
     if (authProviders?.[key]) {
-      window.location.assign(`${import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:8787' : window.location.origin)}/api/auth/oauth/${key}`);
+      setSocialNotice('');
+      window.location.assign(api.oauthUrl(key));
       return;
     }
     setSocialNotice(`${provider} sign-in is not available yet. Use email for now.`);
@@ -980,18 +982,15 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
               </p>
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-3 mb-6">
-              <button type="button" onClick={() => handleSocialLogin('Google')} className="flex items-center justify-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-xs font-semibold text-white hover:bg-white/[0.08] hover:border-white/20 transition-colors">
-                <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.4a4.6 4.6 0 01-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.4z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1a5.8 5.8 0 01-5.4-4H3.3v2.6A10 10 0 0012 22z"/><path fill="#FBBC05" d="M6.6 14.1a6 6 0 010-4.2V7.3H3.3a10 10 0 000 9.4l3.3-2.6z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.8A9.7 9.7 0 0012 2a10 10 0 00-8.7 5.3l3.3 2.6a5.8 5.8 0 015.4-4z"/></svg>
-                Google
-              </button>
-              <button type="button" onClick={() => handleSocialLogin('Apple')} className="flex items-center justify-center gap-3 rounded-xl border border-white/10 bg-white text-black px-4 py-3 text-xs font-semibold hover:bg-white/90 transition-colors">
-                <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden="true"><path d="M17.1 12.5c0-2.4 2-3.6 2.1-3.7a4.6 4.6 0 00-3.6-2c-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9A4.9 4.9 0 004.4 9.3c-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.5 1.3 0 1.8-.8 3.4-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.2 3.1-2.5a11 11 0 001.4-2.9 4.1 4.1 0 01-3.1-4.1zM14.6 5.2A4.2 4.2 0 0015.6 2a4.5 4.5 0 00-3 1.5 4 4 0 00-1 3.1 3.7 3.7 0 003-1.4z"/></svg>
-                Apple
-              </button>
-            </div>
-
-            <div className="flex items-center gap-3 mb-6"><div className="h-px flex-1 bg-white/10"/><span className="text-[9px] uppercase tracking-[0.18em] text-white/25">or continue with email</span><div className="h-px flex-1 bg-white/10"/></div>
+            {authProviders?.google && (
+              <>
+                <button type="button" onClick={() => handleSocialLogin('Google')} className="w-full flex items-center justify-center gap-3 rounded-xl border border-white/10 bg-white text-black px-4 py-3.5 text-sm font-semibold hover:bg-white/90 transition-colors mb-6">
+                  <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.4a4.6 4.6 0 01-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.4z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1a5.8 5.8 0 01-5.4-4H3.3v2.6A10 10 0 0012 22z"/><path fill="#FBBC05" d="M6.6 14.1a6 6 0 010-4.2V7.3H3.3a10 10 0 000 9.4l3.3-2.6z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.8A9.7 9.7 0 0012 2a10 10 0 00-8.7 5.3l3.3 2.6a5.8 5.8 0 015.4-4z"/></svg>
+                  Continue with Google
+                </button>
+                <div className="flex items-center gap-3 mb-6"><div className="h-px flex-1 bg-white/10"/><span className="text-[9px] uppercase tracking-[0.18em] text-white/25">or use email</span><div className="h-px flex-1 bg-white/10"/></div>
+              </>
+            )}
 
             <form onSubmit={handleEmailLogin} className="space-y-4">
               <div className="space-y-2">
