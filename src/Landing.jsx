@@ -4,7 +4,6 @@ import { Link as ScrollLink } from 'react-scroll';
 import { PLANS, isPro } from './lib/plans';
 import { api } from './lib/apiClient';
 import { BrandMark, BrandLockup } from './components/BrandMark';
-import ReaderFigure, { MiniReader } from './components/ReaderFigure';
 
 const TechnicalGrid = () => (
   <svg className="absolute inset-0 w-full h-full opacity-[0.13] pointer-events-none" viewBox="0 0 900 520" preserveAspectRatio="none" aria-hidden="true">
@@ -84,11 +83,21 @@ const KineticDataOrb = () => {
 };
 
 const CharacterRail = ({ mousePos, activeSectionId }) => {
-  const eyeOffset = { x: (mousePos.x - .5) * 8, y: (mousePos.y - .5) * 5 };
-  const tones = [['amber', '#fbbf24'], ['teal', '#2dd4bf'], ['pink', '#f472b6']];
+  const eyeX = (mousePos.x - .5) * 8;
+  const eyeY = (mousePos.y - .5) * 5;
+  const colors = ['#fbbf24', '#2dd4bf', '#f472b6'];
   return <aside className={`character-rail ${activeSectionId === 'hero' ? '' : 'is-following'}`} aria-hidden="true">
-    {tones.map(([tone, color], index) => <div key={tone} className={`rail-character rail-character-${index}`} style={{'--rail-color':color,'--rail-delay':`${index * 120}ms`}}>
-      <MiniReader tone={tone} eyeOffset={eyeOffset} />
+    {colors.map((color, index) => <div key={color} className={`rail-character rail-character-${index}`} style={{'--rail-color':color,'--rail-delay':`${index * 120}ms`}}>
+      <svg viewBox="0 0 92 116">
+        <ellipse cx="46" cy="108" rx="27" ry="4" fill="#000" opacity=".55"/>
+        <path d="M25 50h42l8 54H17z" fill="#171717" stroke={color} strokeOpacity=".28"/>
+        <rect x="20" y="15" width="52" height="42" rx="8" fill="#242424" stroke={color} strokeOpacity=".5"/>
+        <rect x="28" y="24" width="36" height="24" rx="5" fill="#050505"/>
+        <g style={{transform:`translate(${eyeX}px,${eyeY}px)`,transformOrigin:'46px 36px',transition:'transform 90ms linear'}}>
+          <circle cx="39" cy="36" r="3" fill={color}/><circle cx="53" cy="36" r="3" fill={color}/>
+        </g>
+        <path d="M34 70h24M31 80h30M36 90h20" stroke={color} strokeOpacity=".35"/>
+      </svg>
     </div>)}
   </aside>;
 };
@@ -617,19 +626,19 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
               className="absolute top-1/2 left-1/2 transition-all duration-700 ease-out"
               style={getCharacterTransformStyle(2)}
             >
-              <ReaderFigure tone="pink" item="tablet" visor="pulse" figureRef={oracleFigureRef} particles={tabletParticles} />
+              <svg width="340" height="420" viewBox="0 0 340 420"><g ref={oracleFigureRef} style={{ transformOrigin: 'center 200px' }}><ellipse cx="170" cy="380" rx="80" ry="10" fill="#000" opacity="0.4" /><g transform="translate(0, 10)"><path d="M110 160 L230 160 L250 380 L90 380 Z" fill="#1a1216" /><path d="M165 160 L175 160 L185 380 L155 380 Z" fill="#2d1a22" /><rect x="100" y="160" width="140" height="40" rx="10" fill="#2d1a22" /></g><rect x="110" y="80" width="120" height="90" rx="15" fill="#2d1a22" /><rect x="130" y="100" width="80" height="70" rx="8" fill="#050505" /><rect x="150" y="125" width="40" height="6" fill="#f472b6" style={{ animation: 'pulse-pink 3.2s infinite ease-in-out', filter: 'drop-shadow(0 0 4px #f472b6)' }} /><g style={{ animation: 'float-element 3.5s ease-in-out infinite' }}><rect x="130" y="210" width="80" height="55" rx="2" fill="#f472b615" stroke="#f472b6" strokeWidth="0.5" /><g fill="#f472b6">{tabletParticles.map(p => (<rect key={p.id} x={p.x} y="210" width="2" height="2" opacity="0" style={{ '--drift': `${p.drift}px`, animation: 'magic-rise 2.5s infinite linear', animationDelay: `${p.delay}s` }} />))}</g></g></g></svg>
             </div>
             <div
               className="absolute top-1/2 left-1/2 transition-all duration-700 ease-out"
               style={getCharacterTransformStyle(1)}
             >
-              <ReaderFigure tone="teal" item="scroll" visor="pulse" figureRef={backFigureRef} particles={scrollParticles} />
+              <svg width="340" height="420" viewBox="0 0 340 420"><g ref={backFigureRef} style={{ transformOrigin: 'center 200px' }}><ellipse cx="170" cy="380" rx="80" ry="10" fill="#000" opacity="0.4" /><g transform="translate(0, 10)"><path d="M110 160 L230 160 L250 380 L90 380 Z" fill="#121212" /><path d="M165 160 L175 160 L185 380 L155 380 Z" fill="#1a1a1a" /><rect x="100" y="160" width="140" height="40" rx="10" fill="#1a1a1a" /></g><rect x="110" y="80" width="120" height="90" rx="15" fill="#1a1a1a" /><rect x="130" y="100" width="80" height="70" rx="8" fill="#050505" /><rect x="150" y="125" width="40" height="6" fill="#2dd4bf" style={{ animation: 'pulse-teal 4s infinite ease-in-out' }} /><g style={{ animation: 'float-element 4s ease-in-out infinite' }}><rect x="125" y="205" width="90" height="8" rx="4" fill="#0f172a" stroke="#2dd4bf" strokeWidth="0.5" /><rect x="125" y="275" width="90" height="8" rx="4" fill="#0f172a" stroke="#2dd4bf" strokeWidth="0.5" /><rect x="135" y="213" width="70" height="62" fill="#2dd4bf" opacity="0.1" /><g fill="#2dd4bf">{scrollParticles.map(p => (<rect key={p.id} x={p.x} y="213" width="2" height="2" opacity="0" style={{ '--drift': `${p.drift}px`, animation: 'magic-rise 2.8s infinite linear', animationDelay: `${p.delay}s` }} />))}</g></g></g></svg>
             </div>
             <div
               className="absolute top-1/2 left-1/2 transition-all duration-700 ease-out"
               style={getCharacterTransformStyle(0)}
             >
-              <ReaderFigure tone="amber" item="book" visor="blink" figureRef={mainFigureRef} particles={bookParticles} />
+              <svg width="340" height="420" viewBox="0 0 340 420"><g ref={mainFigureRef} style={{ transformOrigin: 'center 400px' }}><ellipse cx="170" cy="380" rx="80" ry="10" fill="#000" opacity="0.6" /><g transform="translate(0, 10)"><path d="M110 160 L230 160 L250 380 L90 380 Z" fill="#171717" /><path d="M165 160 L175 160 L185 380 L155 380 Z" fill="#222" /><rect x="100" y="160" width="140" height="40" rx="10" fill="#262626" /></g><rect x="110" y="80" width="120" height="90" rx="15" fill="#262626" /><rect x="130" y="100" width="80" height="70" rx="8" fill="#0a0a0a" /><rect x="150" y="125" width="40" height="6" fill="#fbbf24" style={{ animation: 'scan-eyes 5s infinite ease-in-out' }} /><g style={{ animation: 'float-element 3s ease-in-out infinite' }}><rect x="130" y="210" width="80" height="50" rx="2" fill="#78350f" /><rect x="135" y="215" width="70" height="40" rx="1" fill="#fef3c7" /><g fill="#fbbf24">{bookParticles.map((p) => (<rect key={p.id} x={p.x} y="210" width={p.size} height={p.size} opacity="0" style={{ '--drift': `${p.drift}px`, animation: `magic-rise ${p.duration}s infinite ease-out`, animationDelay: `${p.delay}s` }} />))}</g></g></g></svg>
             </div>
           </div>
 
