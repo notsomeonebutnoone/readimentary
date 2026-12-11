@@ -562,7 +562,7 @@ export default function Landing({ onEnter = () => {}, onEmailAuth = async () => 
           className={`relative pointer-events-auto transition-all duration-700 ease-out animate-nav-in
             ${scrolled ? 'mt-3 md:mt-4 w-[calc(100%-1.5rem)] md:w-[85%] max-w-6xl' : 'mt-3 md:mt-8 w-[calc(100%-1.5rem)] md:w-[90%] max-w-7xl'}`}
         >
-          <nav className={`transition-all duration-500 bg-[#0b0b0b]/80 backdrop-blur-xl border rounded-2xl px-4 md:px-8 flex items-center justify-between gap-3 shadow-2xl shadow-black/50 ${scrolled ? 'h-14 border-white/20' : 'h-14 md:h-16 border-white/10'}`}>
+          <nav className={`transition-all duration-500 bg-[#0b0b0b]/90 backdrop-blur-xl border rounded-2xl px-4 md:px-8 flex items-center justify-between gap-3 shadow-2xl shadow-black/50 ${scrolled ? 'h-14 border-white/20' : 'h-14 md:h-16 border-white/10'}`}>
             <button type="button" onClick={() => document.getElementById('landing-scroll-container')?.scrollTo({ top: 0, behavior: 'smooth' })} className="flex items-center group flex-1 min-w-0 text-left" aria-label="Readimentary home">
               <BrandLockup size={22} textClassName="text-[11px]" className="transition-transform duration-500 group-hover:translate-x-0.5" />
             </button>
