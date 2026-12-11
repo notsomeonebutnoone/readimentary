@@ -183,6 +183,7 @@ Deploying the API on Vercel: `api/index.mjs` runs the whole API as one function 
 
 - `DATABASE_URL`: a Postgres URL (the Vercel Neon integration sets it for you). Without it, the deployment reports `ACCOUNTS_NOT_CONFIGURED` and the app stays in local preview mode.
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`: from a Google Cloud OAuth client (Web application).
+  Tick both **Production** and **Preview** when you add them in Vercel. A key set for Production only leaves preview builds with Google sign-in off (`GET /api/auth/providers` reports `"google": false`). Redeploy after any change, because Vercel reads these at build time.
 - `JWT_SECRET`: optional. When absent, the API generates a session secret once and keeps it in the database.
 - Billing keys from `.env.example` when you are ready to take payments.
 
