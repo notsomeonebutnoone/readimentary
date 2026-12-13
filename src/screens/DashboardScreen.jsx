@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Activity, ArrowUpRight, BarChart3, BookCheck, ChevronLeft, Clock3, Flame, Gauge, Target } from 'lucide-react';
+import { BarChart3, BookCheck, ChevronLeft, Clock3, Flame, Gauge } from '../components/icons';
+import AppBar, { PageHeader } from '../components/app/AppBar';
 
 const BASE_WPM = 200;
 const WORDS_PER_PAGE = 250;
@@ -14,36 +15,60 @@ const formatDuration = (minutes) => {
 };
 
 const StatCard = ({ icon: Icon, label, value, detail, progress }) => (
-  <article className="group rounded-2xl border border-white/10 bg-[#121212] p-5 transition-all hover:-translate-y-0.5 hover:border-amber-400/30">
-    <div className="mb-4 flex items-center justify-between">
-      <span className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-white/45">
-        {React.createElement(Icon, { size: 14, className: 'text-[#f59e0b]' })} {label}
-      </span>
-      <ArrowUpRight size={14} className="text-white/15 transition-colors group-hover:text-amber-400/70" />
+  <article className="card p-4 sm:p-5">
+    <div className="flex items-center gap-2 text-[13px] text-muted">
+      {React.createElement(Icon, { size: 16 })} {label}
     </div>
-    <div className="text-2xl font-black tracking-tight text-white md:text-3xl tabular">{value}</div>
-    <p className="mt-2 min-h-4 text-xs text-white/45">{detail}</p>
+    <div className="mt-3 text-[1.625rem] leading-none font-semibold tracking-tight text-ink tabular">{value}</div>
+    <p className="mt-2 text-[13px] text-muted leading-snug">{detail}</p>
     {Number.isFinite(progress) && (
-      <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
-        <div className="h-full rounded-full bg-[#f59e0b] transition-[width] duration-500" style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} />
+      <div className="mt-4 h-1 overflow-hidden rounded-full bg-line">
+        <div className="h-full rounded-full bg-ink-2 transition-[width] duration-500" style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} />
       </div>
     )}
   </article>
 );
 
+const shortDate = (key) => new Date(`${key}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+
 const ActivityGraph = ({ days, selected, onSelect }) => {
   const recent = days.slice(-14);
   const max = Math.max(1, ...recent.map((day) => day.minutes));
-  const points = recent.map((day, index) => `${(index / Math.max(1, recent.length - 1)) * 100},${44 - (day.minutes / max) * 37}`).join(' ');
-  return <div className="relative h-52 overflow-hidden rounded-2xl border border-white/10 bg-[#101010] p-5">
-    <div className="mb-3 flex items-center justify-between"><div><span className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-teal-400"><Activity size={13}/> Daily reading</span><b className="mt-1 block text-lg">Last 14 days</b></div><span className="text-[11px] text-white/30">minutes</span></div>
-    <svg viewBox="0 0 100 48" preserveAspectRatio="none" className="h-28 w-full overflow-visible">
-      {[8,20,32,44].map(y => <line key={y} x1="0" x2="100" y1={y} y2={y} stroke="white" strokeOpacity=".07" strokeWidth=".35" />)}
-      <polyline points={points} fill="none" stroke="#2dd4bf" strokeWidth="1.4" vectorEffect="non-scaling-stroke" pathLength="1" className="dashboard-line" />
-      {recent.map((day, index) => <circle key={day.key} onClick={() => onSelect(day)} className="cursor-pointer transition-all hover:r-[2.6px]" cx={(index / Math.max(1, recent.length - 1)) * 100} cy={44 - (day.minutes / max) * 37} r={selected?.key === day.key ? 2.5 : 1.5} fill={selected?.key === day.key ? '#f59e0b' : '#2dd4bf'} vectorEffect="non-scaling-stroke" />)}
-    </svg>
-    <div className="absolute bottom-3 left-5 right-5 flex justify-between text-[11px] uppercase text-white/25"><span>{recent[0] ? new Date(`${recent[0].key}T00:00:00`).toLocaleDateString(undefined,{month:'short',day:'numeric'}) : ''}</span><span>Today</span></div>
-  </div>;
+  return (
+    <div className="card p-4 sm:p-5">
+      <div className="flex items-baseline justify-between">
+        <h2 className="text-[15px] font-medium text-ink">Last 14 days</h2>
+        <span className="text-[13px] text-muted">Minutes read</span>
+      </div>
+      {recent.length === 0 ? (
+        <p className="mt-6 h-32 flex items-center justify-center text-[14px] text-muted">Your daily minutes show here after your first session.</p>
+      ) : (
+        <div className="mt-5 h-32 flex items-end gap-1.5" role="list">
+          {recent.map((day) => {
+            const active = selected?.key === day.key;
+            return (
+              <button
+                key={day.key}
+                type="button"
+                role="listitem"
+                onClick={() => onSelect(active ? null : day)}
+                aria-label={`${shortDate(day.key)}: ${day.minutes} minutes`}
+                className="group flex-1 h-full flex items-end"
+              >
+                <span
+                  className={`block w-full rounded-t-[3px] transition-colors ${active ? 'bg-accent' : day.minutes ? 'bg-line-strong group-hover:bg-muted' : 'bg-line'}`}
+                  style={{ height: `${day.minutes ? Math.max(6, (day.minutes / max) * 100) : 3}%` }}
+                />
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <div className="mt-2 flex justify-between text-[12px] text-faint">
+        <span>{recent[0] ? shortDate(recent[0].key) : ''}</span><span>Today</span>
+      </div>
+    </div>
+  );
 };
 
 export default function DashboardScreen({ navigateTo, dashboardStats, readingStats, library }) {
@@ -116,108 +141,149 @@ export default function DashboardScreen({ navigateTo, dashboardStats, readingSta
     return { weeks, months };
   }, [dashboardStats.heatmapDays]);
 
+  const selectedLabel = selectedDay
+    ? new Date(`${selectedDay.key}T00:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
+    : 'Today';
+  const selectedMinutes = selectedDay ? selectedDay.minutes : metrics.todayMinutes;
+
   return (
-    <div className="min-h-screen bg-[#050505] text-white">
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 md:py-16">
-        <button onClick={() => navigateTo('library')} className="mb-10 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-white/50 transition-all hover:-translate-x-0.5 hover:text-white">
-          <ChevronLeft size={16} /> Back to library
-        </button>
+    <div className="min-h-screen bg-canvas text-ink">
+      <AppBar onHome={() => navigateTo('home')}>
+        <button type="button" onClick={() => navigateTo('library')} className="btn btn-ghost btn-sm"><ChevronLeft size={16} /> Library</button>
+      </AppBar>
 
-        <header className="mb-12 text-center">
-          <h1 className="text-3xl font-black uppercase tracking-[0.35em] sm:text-4xl">Dashboard</h1>
-          <div className="mx-auto my-5 h-px w-24 bg-[#f59e0b]" />
-          <p className="text-[11px] uppercase tracking-[0.3em] text-white/40">Goals, velocity and reading outcomes</p>
-        </header>
+      <main className="mx-auto max-w-6xl px-4 sm:px-6 pt-10 sm:pt-14 pb-20">
+        <PageHeader eyebrow="Dashboard" title="Your reading" text="Pace, time saved and where each book stands." />
 
-        <section className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard icon={Gauge} label="Target vs actual" value={`${metrics.currentWpm || '—'} / ${targetWpm}`} detail={metrics.currentWpm ? `${Math.round((metrics.currentWpm / targetWpm) * 100)}% of target velocity` : 'Start a reading session to establish your average'} progress={metrics.currentWpm ? (metrics.currentWpm / targetWpm) * 100 : 0} />
-          <StatCard icon={Clock3} label="Total time saved" value={formatDuration(metrics.totalTimeSavedMinutes)} detail={`Compared with a ${BASE_WPM} WPM reading baseline`} />
-          <StatCard icon={BookCheck} label="Books & completion" value={`${metrics.completed} done`} detail={`${metrics.inProgress} in progress · ${library.length} in library`} />
-          <StatCard icon={Flame} label="Streak / today's goal" value={`${metrics.todayMinutes}m / ${dailyGoal}m`} detail={`${metrics.streak} day active streak`} progress={(metrics.todayMinutes / dailyGoal) * 100} />
+        <section className="mt-8 sm:mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard icon={Gauge} label="Average pace" value={metrics.currentWpm ? `${metrics.currentWpm} WPM` : '—'} detail={metrics.currentWpm ? `${Math.round((metrics.currentWpm / targetWpm) * 100)}% of your ${targetWpm} WPM target` : 'Read a chapter to set your average.'} progress={metrics.currentWpm ? (metrics.currentWpm / targetWpm) * 100 : 0} />
+          <StatCard icon={Clock3} label="Time saved" value={formatDuration(metrics.totalTimeSavedMinutes)} detail={`Compared with reading at ${BASE_WPM} WPM`} />
+          <StatCard icon={BookCheck} label="Books" value={`${metrics.completed} finished`} detail={`${metrics.inProgress} in progress · ${library.length} in library`} />
+          <StatCard icon={Flame} label="Today" value={`${metrics.todayMinutes} of ${dailyGoal} min`} detail={metrics.streak ? `${metrics.streak} day streak` : 'Read today to start a streak'} progress={(metrics.todayMinutes / dailyGoal) * 100} />
         </section>
 
-        <section className="dashboard-pop mb-6 grid gap-4 lg:grid-cols-[1.45fr_.75fr]">
+        <section className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <ActivityGraph days={dashboardStats.heatmapDays || []} selected={selectedDay} onSelect={setSelectedDay} />
-          <button onClick={() => setSelectedDay(null)} className="relative overflow-hidden rounded-2xl border border-amber-400/20 bg-gradient-to-br from-amber-400/[0.09] to-[#101010] p-5 text-left transition-transform hover:-translate-y-1">
-            <div className="flex items-center justify-between"><span className="text-[11px] font-bold uppercase tracking-[0.18em] text-amber-300"><BarChart3 size={13} className="mr-2 inline"/>Selected day</span><span className="h-2 w-2 animate-pulse rounded-full bg-amber-400"/></div>
-            <strong className="mt-7 block text-4xl font-black text-white tabular">{selectedDay ? `${selectedDay.minutes}m` : `${metrics.todayMinutes}m`}</strong>
-            <span className="mt-2 block text-xs text-white/45">{selectedDay ? new Date(`${selectedDay.key}T00:00:00`).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}) : 'Today'} · {selectedDay?.averageWpm ? `${Math.round(selectedDay.averageWpm)} average WPM` : 'click a graph point or heat cell'}</span>
-            <div className="mt-7 flex h-10 items-end gap-1">{[.35,.62,.46,.85,.58,1,.72,.9].map((height,index)=><i key={index} className="dashboard-bar flex-1 rounded-t-sm bg-amber-400/70" style={{height:`${height*100}%`,animationDelay:`${index*55}ms`}}/>)}</div>
-          </button>
+          <div className="card p-4 sm:p-5 flex flex-col">
+            <div className="flex items-center gap-2 text-[13px] text-muted"><BarChart3 size={16} /> {selectedDay ? 'Selected day' : 'Today'}</div>
+            <div className="mt-3 text-[2.5rem] leading-none font-semibold text-ink tabular">{selectedMinutes} min</div>
+            <p className="mt-2 text-[14px] text-muted">{selectedLabel}{selectedDay?.averageWpm ? ` · ${Math.round(selectedDay.averageWpm)} WPM average` : ''}</p>
+            <p className="mt-auto pt-6 text-[13px] text-faint">Tap a bar or a square in the calendar to see that day.</p>
+          </div>
         </section>
 
-        <section className="mb-6 overflow-hidden rounded-2xl border border-white/10 bg-[#121212]">
-          <div className="grid lg:grid-cols-[1.05fr_1.4fr]">
-            <div className="border-b border-white/10 p-6 lg:border-b-0 lg:border-r">
-              <div className="mb-6 flex items-start justify-between gap-4">
-                <div>
-                  <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-400"><Target size={14} /> Target &amp; goal projection</p>
-                  <h2 className="text-xl font-black">Turn speed into a finish line.</h2>
-                </div>
-                <div className="rounded-xl border border-amber-400/20 bg-amber-400/[0.06] px-4 py-2 text-right">
-                  <span className="block text-2xl font-black text-[#f59e0b] tabular">{targetWpm}</span>
-                  <span className="text-[11px] uppercase tracking-[0.2em] text-white/40">Target WPM</span>
-                </div>
+        <section className="mt-12">
+          <h2 className="text-[18px] font-semibold text-ink">Set a target</h2>
+          <p className="mt-1 text-[14px] text-muted">See what a faster pace means for your reading.</p>
+          <div className="mt-5 grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+            <div className="card p-4 sm:p-5">
+              <div className="flex items-baseline justify-between gap-4">
+                <span className="text-[14px] text-ink-2">Target pace</span>
+                <span className="text-[1.75rem] leading-none font-semibold text-ink tabular">{targetWpm} <span className="text-[14px] font-normal text-muted">WPM</span></span>
               </div>
-
-              <input aria-label="Target words per minute" type="range" min="100" max="1000" step="10" value={targetWpm} onChange={(event) => setTarget(event.target.value)} className="wpm-slider mb-5 w-full" />
-              <div className="grid grid-cols-3 gap-2">
+              <input aria-label="Target words per minute" type="range" min="100" max="1000" step="10" value={targetWpm} onChange={(event) => setTarget(event.target.value)} className="wpm-slider mt-4 w-full" />
+              <div className="mt-4 grid grid-cols-3 gap-1 rounded-[10px] bg-canvas p-1 border border-line" role="radiogroup" aria-label="Pace presets">
                 {presets.map((preset) => (
-                  <button key={preset.value} onClick={() => setTarget(preset.value)} className={`rounded-xl border px-2 py-3 text-center transition-colors ${targetWpm === preset.value ? 'border-amber-400/50 bg-amber-400/10 text-amber-300' : 'border-white/10 bg-white/[0.02] text-white/45 hover:border-white/20 hover:text-white'}`}>
-                    <span className="block text-sm font-black">{preset.value}</span>
-                    <span className="mt-1 block text-[11px] uppercase tracking-[0.12em]">{preset.label}</span>
+                  <button key={preset.value} type="button" role="radio" aria-checked={targetWpm === preset.value} onClick={() => setTarget(preset.value)}
+                    className={`rounded-md py-2 text-center transition-colors ${targetWpm === preset.value ? 'bg-raised text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]' : 'text-muted hover:text-ink'}`}>
+                    <span className="block text-[14px] font-medium tabular">{preset.value}</span>
+                    <span className="block text-[12px]">{preset.label}</span>
                   </button>
                 ))}
               </div>
-              <label className="mt-5 flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-xs text-white/50">
+              <label className="mt-5 flex items-center justify-between gap-4 text-[14px] text-ink-2">
                 Daily reading goal
-                <span className="flex items-center gap-2"><input type="number" min="5" max="180" value={dailyGoal} onChange={(event) => setGoal(event.target.value)} className="w-16 rounded-md border border-white/10 bg-white/5 px-2 py-1 text-right font-bold text-white outline-none focus:border-amber-400/50" /> min</span>
+                <span className="flex items-center gap-2 text-muted"><input type="number" min="5" max="180" value={dailyGoal} onChange={(event) => setGoal(event.target.value)} className="field h-9 w-20 text-right tabular" /> min</span>
               </label>
             </div>
 
-            <div className="grid gap-px bg-white/10 sm:grid-cols-2">
-              <div className="bg-[#121212] p-6"><span className="text-[11px] uppercase tracking-[0.2em] text-white/35">50,000-word book</span><strong className="mt-3 block text-3xl font-black tabular">{formatDuration(metrics.standardBookMinutes)}</strong><p className="mt-2 text-xs text-white/40">Approximately 200 standard pages</p></div>
-              <div className="bg-[#121212] p-6"><span className="text-[11px] uppercase tracking-[0.2em] text-white/35">Monthly pace</span><strong className="mt-3 block text-3xl font-black tabular">{metrics.booksPerMonth.toFixed(1)} books</strong><p className="mt-2 text-xs text-white/40">At {dailyGoal} minutes every day</p></div>
-              <div className="bg-[#121212] p-6"><span className="text-[11px] uppercase tracking-[0.2em] text-white/35">Page throughput</span><strong className="mt-3 block text-3xl font-black tabular">{Math.round(metrics.pagesPerHour)} pages/hr</strong><p className="mt-2 text-xs text-white/40">Using {WORDS_PER_PAGE} words per standard page</p></div>
-              <div className="bg-gradient-to-br from-amber-400/[0.09] to-[#121212] p-6"><span className="text-[11px] uppercase tracking-[0.2em] text-amber-300/70">Target advantage</span><strong className="mt-3 block text-3xl font-black text-[#f59e0b] tabular">{formatDuration(metrics.savedPerBook)}</strong><p className="mt-2 text-xs leading-relaxed text-white/45">saved per book versus your {metrics.currentWpm ? `${metrics.currentWpm} WPM average` : `${BASE_WPM} WPM baseline`}</p></div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {[
+                ['A 50,000-word book', formatDuration(metrics.standardBookMinutes), 'About 200 printed pages'],
+                ['Books a month', metrics.booksPerMonth.toFixed(1), `At ${dailyGoal} minutes a day`],
+                ['Pages an hour', Math.round(metrics.pagesPerHour), `At ${WORDS_PER_PAGE} words a page`],
+                ['Saved per book', formatDuration(metrics.savedPerBook), `Against your ${metrics.currentWpm ? `${metrics.currentWpm} WPM average` : `${BASE_WPM} WPM baseline`}`]
+              ].map(([label, value, note]) => (
+                <div key={label} className="card-inset p-4">
+                  <div className="text-[13px] text-muted">{label}</div>
+                  <div className="mt-2 text-[1.5rem] leading-none font-semibold text-ink tabular">{value}</div>
+                  <div className="mt-2 text-[13px] text-faint">{note}</div>
+                </div>
+              ))}
             </div>
           </div>
         </section>
 
-        <section className="mb-6 rounded-2xl border border-white/10 bg-[#121212] p-5 sm:p-6">
-          <div className="mb-5 flex items-center justify-between"><div><h2 className="text-sm font-bold uppercase tracking-[0.2em] text-white/80">Reading contributions</h2><p className="mt-2 text-xs text-white/35">Daily reading minutes, arranged by calendar week.</p></div><span className="text-[11px] uppercase tracking-[0.2em] text-white/35">Last 8 weeks</span></div>
-          <div className="overflow-x-auto pb-2"><div className="min-w-[620px]">
-            <div className="mb-2 grid gap-1.5 pl-10" style={{gridTemplateColumns:`repeat(${heatmap.weeks.length}, minmax(14px,1fr))`}}>{heatmap.months.map((month,index)=><span key={index} className="text-[11px] text-white/35">{month}</span>)}</div>
-            <div className="flex gap-2"><div className="grid w-8 grid-rows-7 gap-1.5 text-right text-[11px] text-white/30">{['Sun','','Tue','','Thu','','Sat'].map((day,index)=><span key={index} className="leading-[18px]">{day}</span>)}</div><div className="grid flex-1 grid-flow-col grid-rows-7 gap-1.5">
-            {heatmap.weeks.flat().map((day, cellIndex) => {
-              if (!day) return <span key={`empty-${cellIndex}`} className="h-[18px]"/>;
-              const intensity = day.minutes >= 60 ? 'bg-[#f59e0b]' : day.minutes >= 30 ? 'bg-amber-500/70' : day.minutes >= 15 ? 'bg-amber-500/45' : day.minutes > 0 ? 'bg-amber-500/25' : 'bg-white/5';
-              const dateLabel = new Date(`${day.key}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-              return <button onClick={() => setSelectedDay(day)} key={day.key} className="group relative h-[18px] !p-0 !bg-transparent"><span className={`heat-cell block h-[18px] rounded-[3px] border outline-none ring-amber-400/70 transition-transform hover:scale-125 ${selectedDay?.key === day.key ? 'border-white/70 ring-1' : 'border-white/5'} ${intensity}`} style={{animationDelay:`${cellIndex*8}ms`}}/><span className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden w-max -translate-x-1/2 rounded-lg border border-white/10 bg-[#1E1E1E] px-3 py-2 text-[11px] text-white/70 shadow-2xl group-hover:block group-focus-within:block"><strong className="block text-white">{dateLabel}</strong>{day.minutes} mins read · {day.averageWpm ? `${Math.round(day.averageWpm)} avg WPM` : 'No WPM recorded'}</span></button>;
-            })}
-          </div></div></div></div>
-          <div className="mt-4 flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-white/35"><span>Less</span>{['bg-white/5', 'bg-amber-500/25', 'bg-amber-500/45', 'bg-amber-500/70', 'bg-[#f59e0b]'].map((color) => <span key={color} className={`h-2 w-5 rounded-sm ${color}`} />)}<span>More</span></div>
+        <section className="mt-12">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="text-[18px] font-semibold text-ink">Reading calendar</h2>
+            <span className="text-[13px] text-muted">Last 8 weeks</span>
+          </div>
+          <div className="mt-5 card p-4 sm:p-5">
+            <div className="overflow-x-auto"><div className="min-w-[560px]">
+              <div className="mb-2 grid gap-1.5 pl-10" style={{ gridTemplateColumns: `repeat(${heatmap.weeks.length}, minmax(14px,1fr))` }}>{heatmap.months.map((month, index) => <span key={index} className="text-[12px] text-faint">{month}</span>)}</div>
+              <div className="flex gap-2">
+                <div className="grid w-8 grid-rows-7 gap-1.5 text-right text-[12px] text-faint">{['Sun', '', 'Tue', '', 'Thu', '', 'Sat'].map((day, index) => <span key={index} className="leading-[18px]">{day}</span>)}</div>
+                <div className="grid flex-1 grid-flow-col grid-rows-7 gap-1.5">
+                  {heatmap.weeks.flat().map((day, cellIndex) => {
+                    if (!day) return <span key={`empty-${cellIndex}`} className="h-[18px]" />;
+                    const intensity = day.minutes >= 60 ? 'bg-accent' : day.minutes >= 30 ? 'bg-accent/70' : day.minutes >= 15 ? 'bg-accent/45' : day.minutes > 0 ? 'bg-accent/25' : 'bg-raised';
+                    const dateLabel = new Date(`${day.key}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+                    return (
+                      <button type="button" onClick={() => setSelectedDay(day)} key={day.key} aria-label={`${dateLabel}: ${day.minutes} minutes`} className="group relative h-[18px]">
+                        <span className={`block h-[18px] rounded-[3px] ${intensity} ${selectedDay?.key === day.key ? 'ring-1 ring-ink' : ''}`} />
+                        <span className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden w-max -translate-x-1/2 floating rounded-lg bg-raised px-3 py-2 text-[12px] text-ink-2 group-hover:block group-focus-visible:block">
+                          <strong className="block text-ink font-medium">{dateLabel}</strong>{day.minutes} min · {day.averageWpm ? `${Math.round(day.averageWpm)} WPM` : 'no pace recorded'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div></div>
+            <div className="mt-4 flex items-center gap-2 text-[12px] text-faint"><span>Less</span>{['bg-raised', 'bg-accent/25', 'bg-accent/45', 'bg-accent/70', 'bg-accent'].map((color) => <span key={color} className={`h-2.5 w-5 rounded-sm ${color}`} />)}<span>More</span></div>
+          </div>
         </section>
 
-        <section className="rounded-2xl border border-white/10 bg-[#121212] p-5 sm:p-6">
-          <div className="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div><h2 className="text-sm font-bold uppercase tracking-[0.2em] text-white/80">Per book progress</h2><p className="mt-2 text-xs text-white/35">Remaining time updates with your selected pace.</p></div>
-            <div className="flex rounded-lg border border-white/10 bg-black/20 p-1 text-[11px] font-bold uppercase tracking-[0.12em]">{['target', 'current'].map((pace) => <button key={pace} onClick={() => setFinishPace(pace)} className={`rounded-md px-3 py-2 transition-colors ${finishPace === pace ? 'bg-amber-400 text-black' : 'text-white/40 hover:text-white'}`}>{pace} WPM</button>)}</div>
+        <section className="mt-12">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div>
+              <h2 className="text-[18px] font-semibold text-ink">Book progress</h2>
+              <p className="mt-1 text-[14px] text-muted">Time left uses the pace you pick.</p>
+            </div>
+            <div className="grid grid-cols-2 gap-1 rounded-[10px] bg-canvas p-1 border border-line text-[13px]" role="radiogroup" aria-label="Pace for time left">
+              {[['target', 'Target pace'], ['current', 'Your average']].map(([pace, label]) => (
+                <button key={pace} type="button" role="radio" aria-checked={finishPace === pace} onClick={() => setFinishPace(pace)} className={`h-8 px-3 rounded-md transition-colors ${finishPace === pace ? 'bg-raised text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]' : 'text-muted hover:text-ink'}`}>{label}</button>
+              ))}
+            </div>
           </div>
-          <div className="space-y-3">
-            {library.length === 0 && <p className="rounded-xl border border-dashed border-white/10 p-8 text-center text-sm text-white/40">Import a PDF to begin measuring completion.</p>}
+          <div className="mt-5 space-y-3">
+            {library.length === 0 && <p className="rounded-2xl border border-dashed border-line-strong p-8 text-center text-[14px] text-muted">Import a PDF and its progress shows here.</p>}
             {library.map((book) => {
               const totalWords = book.words?.length || 0;
               const readWords = Math.max(0, Math.min(totalWords, book.currentIndex || 0));
               const remainingWords = Math.max(0, totalWords - readWords);
               const percentage = totalWords > 0 ? (readWords / totalWords) * 100 : 0;
               const pace = finishPace === 'target' ? targetWpm : (metrics.currentWpm || targetWpm);
-              return <article key={book.id} className="rounded-xl border border-white/10 bg-black/20 p-4 transition-colors hover:border-white/20"><div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-end"><div className="min-w-0"><h3 className="truncate text-sm font-bold uppercase tracking-[0.05em] text-white/85">{book.title}</h3><p className="mt-1 text-[11px] text-white/40">{remainingWords.toLocaleString()} words · {Math.ceil(remainingWords / WORDS_PER_PAGE).toLocaleString()} pages remaining</p></div><div className="flex items-end gap-5 sm:text-right"><div><span className="block text-[11px] uppercase tracking-[0.15em] text-white/30">Time to finish</span><strong className="text-sm text-amber-300">{formatDuration(remainingWords / pace)}</strong></div><strong className="text-xl font-black">{Math.round(percentage)}%</strong></div></div><div className="h-2 overflow-hidden rounded-full bg-white/[0.07]"><div className="h-full rounded-full bg-gradient-to-r from-amber-600 to-[#f59e0b] transition-[width] duration-500" style={{ width: `${percentage}%` }} /></div></article>;
+              return (
+                <article key={book.id} className="card p-4 sm:p-5">
+                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+                    <div className="min-w-0">
+                      <h3 className="truncate text-[15px] font-medium text-ink">{book.title}</h3>
+                      <p className="mt-1 text-[13px] text-muted tabular">{remainingWords.toLocaleString()} words · {Math.ceil(remainingWords / WORDS_PER_PAGE).toLocaleString()} pages left</p>
+                    </div>
+                    <div className="flex items-end gap-6 sm:text-right">
+                      <div><span className="block text-[12px] text-faint">Time to finish</span><span className="text-[14px] text-ink-2 tabular">{formatDuration(remainingWords / pace)}</span></div>
+                      <span className="text-[20px] font-semibold text-ink tabular">{Math.round(percentage)}%</span>
+                    </div>
+                  </div>
+                  <div className="mt-4 h-1 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-ink-2 transition-[width] duration-500" style={{ width: `${percentage}%` }} /></div>
+                </article>
+              );
             })}
           </div>
         </section>
-      </div>
-      <style>{`@keyframes dashboardDraw{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}} @keyframes dashboardPop{from{opacity:0;transform:translateY(20px) scale(.97)}to{opacity:1;transform:none}} @keyframes heatPop{from{opacity:0;transform:scale(.25)}to{opacity:1;transform:scale(1)}} @keyframes barGrow{from{transform:scaleY(0)}to{transform:scaleY(1)}} .dashboard-line{animation:dashboardDraw 1.5s cubic-bezier(.16,1,.3,1) both}.dashboard-pop{animation:dashboardPop .7s cubic-bezier(.16,1,.3,1) both}.heat-cell{animation:heatPop .45s cubic-bezier(.16,1,.3,1) both}.dashboard-bar{transform-origin:bottom;animation:barGrow .7s cubic-bezier(.16,1,.3,1) both}@media(prefers-reduced-motion:reduce){.dashboard-line,.dashboard-pop,.heat-cell,.dashboard-bar{animation:none}}`}</style>
+      </main>
     </div>
   );
 }

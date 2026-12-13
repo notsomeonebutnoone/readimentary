@@ -1,361 +1,53 @@
 @import "tailwindcss";
 
-/* READIMENTARY - GLOBAL STYLES
-  Custom layout resets to ensure the RSVP engine fills the viewport.
-*/
+/* Readimentary design system.
+   Dark product register, one accent (amber) used for the primary action and the reading focus point.
+   Everything else is greyscale. Every colour is a token. */
+
+@theme {
+  --color-canvas: #0c0c0c;
+  --color-surface: #141414;
+  --color-raised: #1c1c1c;
+  --color-hover: #232323;
+  --color-line: #262626;
+  --color-line-strong: #333333;
+  --color-ink: #ededed;
+  --color-ink-2: #c8c8cc;
+  --color-muted: #8a8a8f;
+  --color-faint: #5c5c61;
+  --color-accent: #f59e0b;
+  --color-accent-hover: #fbb53a;
+  --color-accent-ink: #0c0c0c;
+  --color-positive: #3ccf7f;
+  --color-negative: #f06a6a;
+
+  --ease-out-soft: cubic-bezier(0.23, 1, 0.32, 1);
+}
 
 :root {
   color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
 }
 
-html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 100px; /* Adjust this to match your navbar height */
-}
+html { scroll-behavior: smooth; }
 
 body {
   margin: 0;
-  padding: 0;
-  background-color: #000;
-  color: #fff;
-  /* Prevent horizontal scroll and allow full height */
   min-height: 100vh;
   width: 100%;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
   font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-}
-
-#root {
-  width: 100%;
-  min-height: 100vh;
-}
-
-/* LOGO PROVISIONS
-   Use the .app-logo class on your <img> tag in App.jsx 
-   to ensure it fits perfectly in the header.
-*/
-.app-logo {
-  height: 48px; /* Optimized height for the Readimentary header */
-  width: auto;
-  object-fit: contain;
-  transition: transform 0.2s ease;
-}
-
-.app-logo:hover {
-  transform: scale(1.02);
-}
-
-/* Custom scrollbar for a cleaner, high-performance look */
-::-webkit-scrollbar {
-  width: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: #000;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #222;
-  border-radius: 10px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #333;
-}
-
-/* ============ ANIMATION UTILITIES ============ */
-/* Custom easing for premium feel */
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes scaleIn {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes slideInRight {
-  from {
-    opacity: 0;
-    transform: translateX(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-/* Smooth transitions for interactive elements */
-* {
-  transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-/* Button hover improvements */
-button {
-  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
-              filter 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
-              background-color 0.2s ease;
-}
-
-button:hover:not(:disabled) {
-  filter: brightness(1.1);
-}
-
-button:active:not(:disabled) {
-  transform: scale(0.98);
-  transition-duration: 0.1s;
-}
-
-/* Smooth progress bar transitions */
-.progress-bar {
-  transition: width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-/* Premium progress bar with enhanced motion and visual polish */
-.progress-bar-premium {
-  transition: width 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  position: relative;
-  min-width: 4px; /* Ensure rounded ends are visible even at low progress */
-}
-
-/* Modal backdrop blur animation */
-.modal-backdrop {
-  animation: fadeIn 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.modal-content {
-  animation: scaleIn 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-/* Card hover lift effect */
-.card-lift {
-  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
-              box-shadow 0.2s ease;
-}
-
-.card-lift:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-}
-
-/* ORP highlight subtle glow */
-.orp-highlight {
-  transition: opacity 0.15s ease, text-shadow 0.15s ease;
-  text-shadow: 0 0 8px rgba(245, 158, 11, 0.3);
-}
-
-/* Focus rail glow */
-.focus-rail {
-  transition: opacity 0.3s ease, box-shadow 0.3s ease;
-}
-
-/* Staggered animation delay utility */
-.stagger-1 { animation-delay: 0.05s; }
-.stagger-2 { animation-delay: 0.1s; }
-.stagger-3 { animation-delay: 0.15s; }
-.stagger-4 { animation-delay: 0.2s; }
-.stagger-5 { animation-delay: 0.25s; }
-.stagger-6 { animation-delay: 0.3s; }
-
-/* Animation classes */
-.animate-fade-in-up {
-  animation: fadeInUp 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-  opacity: 0;
-}
-
-.animate-fade-in {
-  animation: fadeIn 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-  opacity: 0;
-}
-
-.animate-scale-in {
-  animation: scaleIn 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-  opacity: 0;
-}
-
-/* ============ LANDING PAGE ANIMATIONS ============ */
-/* Subtle breathing motion - very slow, contemplative */
-@keyframes breathe {
-  0%, 100% {
-    transform: translateY(0) scale(1);
-  }
-  50% {
-    transform: translateY(-2px) scale(1.002);
-  }
-}
-
-/* Blinking animation - natural timing */
-@keyframes blink {
-  0%, 90%, 100% {
-    transform: scaleY(1);
-    opacity: 1;
-  }
-  92%, 98% {
-    transform: scaleY(0.1);
-    opacity: 0.3;
-  }
-}
-
-/* Subtle parallax drift - contemplative movement */
-@keyframes drift {
-  0%, 100% {
-    transform: translate(0, 0) rotate(0deg);
-  }
-  33% {
-    transform: translate(1px, -1px) rotate(0.2deg);
-  }
-  66% {
-    transform: translate(-1px, 1px) rotate(-0.2deg);
-  }
-}
-
-/* Slow pulse for background glow */
-@keyframes pulse-slow {
-  0%, 100% {
-    opacity: 0.05;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.08;
-    transform: scale(1.05);
-  }
-}
-
-/* Pixel shimmer - very subtle noise flicker */
-@keyframes pixel-shimmer {
-  0%, 100% {
-    opacity: 1;
-  }
-  25% {
-    opacity: 0.98;
-  }
-  50% {
-    opacity: 0.99;
-  }
-  75% {
-    opacity: 0.97;
-  }
-}
-
-/* Apply animations with reduced motion support */
-@media (prefers-reduced-motion: no-preference) {
-  .animate-breathe {
-    animation: breathe 6s ease-in-out infinite;
-    transform-origin: center center;
-  }
-
-  .animate-blink {
-    animation: blink 4s ease-in-out infinite;
-    transform-origin: center center;
-  }
-
-  .animate-drift {
-    animation: drift 20s ease-in-out infinite;
-  }
-
-  .animate-pulse-slow {
-    animation: pulse-slow 8s ease-in-out infinite;
-  }
-
-  .pixel {
-    animation: pixel-shimmer 12s ease-in-out infinite;
-  }
-}
-
-/* Respect reduced motion */
-@media (prefers-reduced-motion: reduce) {
-  .animate-breathe,
-  .animate-blink,
-  .animate-drift,
-  .animate-pulse-slow,
-  .pixel {
-    animation: none;
-  }
-}
-
-/* Pixel art rendering */
-.pixel-art {
-  image-rendering: -moz-crisp-edges;
-  image-rendering: crisp-edges;
-  image-rendering: pixelated;
-  -ms-interpolation-mode: nearest-neighbor;
-}
-
-.pixel-art-container {
-  filter: drop-shadow(0 0 20px rgba(245, 158, 11, 0.1));
-}
-
-/* Transition duration utility */
-.duration-400 {
-  transition-duration: 400ms;
-}
-/* ============ MOBILE + FIGURE SYSTEM (rework) ============ */
-html {
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-}
-
-body {
-  overflow-x: hidden;
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* iOS zooms the page when a focused field is under 16px. */
-@media (max-width: 767px) {
-  input:not([type='checkbox']):not([type='radio']):not([type='range']),
-  select,
-  textarea {
-    font-size: 16px !important;
-  }
-}
-
-/* Touch screens have no hover: keep hover-only controls visible. */
-@media (hover: none) {
-  .hover-reveal { opacity: 1 !important; }
-}
-
-.safe-bottom { padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
-
-/* ============ DESIGN SYSTEM PASS (same theme) ============ */
-:root {
-  --rd-ink: #050505;
-  --rd-surface: #0b0b0b;
-  --rd-amber: #f59e0b;
-  --rd-teal: #2dd4bf;
-  --rd-pink: #f472b6;
-}
-
-html {
+  font-size: 15px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
 }
 
-::selection {
-  background: rgb(245 158 11 / 0.32);
-  color: #fff;
-}
+#root { width: 100%; min-height: 100vh; }
+
+::selection { background: rgb(245 158 11 / 0.3); color: #fff; }
 
 /* Headings even out their lines; paragraphs avoid a lone last word. */
 h1, h2, h3, h4 { text-wrap: balance; }
@@ -364,42 +56,106 @@ p, li { text-wrap: pretty; }
 /* Numbers that change keep one width so nothing shifts. */
 .tabular { font-variant-numeric: tabular-nums; }
 
-/* One focus style everywhere: amber, only for keyboard focus. */
+/* One focus style everywhere, only for keyboard focus. */
 :where(a, button, input, select, textarea, summary, [role="button"], [tabindex]):focus-visible {
-  outline: 2px solid var(--rd-amber);
-  outline-offset: 3px;
-  border-radius: 6px;
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 8px;
 }
 :where(input, select, textarea):focus-visible { outline-offset: 0; }
 
-/* Dialogs and drawers keep their scroll to themselves. */
+/* iOS zooms the page when a focused field is under 16px. */
+@media (max-width: 767px) {
+  input, select, textarea { font-size: 16px !important; }
+}
+
+.safe-bottom { padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
 .overlay-scroll { overscroll-behavior: contain; }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: 8px; border: 2px solid var(--color-canvas); }
+::-webkit-scrollbar-thumb:hover { background: var(--color-line-strong); }
+
+@layer components {
+  /* Buttons: 44px tall, 18px icon, 8px gap. Press scales to 0.96. */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 44px; padding: 0 18px; border-radius: 10px;
+    font-size: 14px; font-weight: 600; line-height: 1; white-space: nowrap;
+    transition: background-color 150ms var(--ease-out-soft), color 150ms var(--ease-out-soft), box-shadow 150ms var(--ease-out-soft), transform 150ms var(--ease-out-soft);
+    user-select: none;
+  }
+  .btn:active:not(:disabled) { transform: scale(0.96); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-sm { height: 36px; padding: 0 14px; font-size: 13px; border-radius: 8px; }
+  .btn-lg { height: 48px; padding: 0 22px; font-size: 15px; border-radius: 12px; }
+  .btn-primary { background: var(--color-accent); color: var(--color-accent-ink); }
+  .btn-primary:hover:not(:disabled) { background: var(--color-accent-hover); }
+  .btn-secondary { background: var(--color-raised); color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-line); }
+  .btn-secondary:hover:not(:disabled) { background: var(--color-hover); }
+  .btn-ghost { background: transparent; color: var(--color-muted); }
+  .btn-ghost:hover:not(:disabled) { color: var(--color-ink); background: var(--color-raised); }
+  .btn-icon { width: 44px; padding: 0; }
+  .btn-icon.btn-sm { width: 36px; padding: 0; }
+
+  /* Surfaces: borders for structure, shadows only for things that float. */
+  .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 16px; }
+  .card-inset { background: var(--color-canvas); border: 1px solid var(--color-line); border-radius: 12px; }
+  .floating { box-shadow: 0 24px 64px -24px rgb(0 0 0 / 0.8), 0 0 0 1px var(--color-line); }
+
+  /* Fields */
+  .field {
+    width: 100%; height: 44px; padding: 0 14px; border-radius: 10px;
+    background: var(--color-canvas); color: var(--color-ink);
+    border: 1px solid var(--color-line); font-size: 15px;
+    transition: border-color 150ms var(--ease-out-soft);
+  }
+  .field::placeholder { color: var(--color-faint); }
+  .field:hover { border-color: var(--color-line-strong); }
+  .field:focus { outline: none; border-color: var(--color-accent); }
+  .field:disabled { opacity: 0.6; }
+  .label { display: block; font-size: 13px; font-weight: 500; color: var(--color-muted); margin-bottom: 6px; }
+
+  /* Small sentence-case section label. */
+  .eyebrow { font-size: 13px; font-weight: 500; color: var(--color-muted); }
+
+  /* Pill chips: tinted fill with a border of the same hue. */
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 500; color: var(--color-ink-2);
+    background: rgb(255 255 255 / 0.04); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  }
+  .chip-accent { color: #fcd38a; background: rgb(245 158 11 / 0.1); box-shadow: inset 0 0 0 1px rgb(245 158 11 / 0.25); }
+  .chip-positive { color: #8fe3b4; background: rgb(60 207 127 / 0.1); box-shadow: inset 0 0 0 1px rgb(60 207 127 / 0.25); }
+
+  /* Display type: tight for big headings, relaxed for body. */
+  .display { font-weight: 700; letter-spacing: -0.03em; line-height: 1.08; color: var(--color-ink); }
+  .lead { color: var(--color-muted); line-height: 1.55; }
+
+  .kbd {
+    display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 5px;
+    font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--color-muted);
+    background: var(--color-raised); box-shadow: inset 0 0 0 1px var(--color-line);
   }
 }
 
+/* Motion with a job: dialogs scale in, nothing else moves on its own. */
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.animate-scale-in { animation: scaleIn 350ms var(--ease-out-soft) both; }
+.animate-fade-in { animation: fadeIn 200ms var(--ease-out-soft) both; }
 
-/* ============ LANDING STORY (lower landing sections) ============ */
-.story-highlight { background: linear-gradient(currentColor, currentColor) 0 94% / 100% 0.07em no-repeat; padding-bottom: 0.02em; }
-.scroll-reveal .story-highlight { background-size: 0% 0.07em; }
-.scroll-reveal.is-visible .story-highlight { animation: storyUnderline .7s cubic-bezier(.16,1,.3,1) .45s both; }
-@keyframes storyUnderline { from { background-size: 0% 0.07em; } to { background-size: 100% 0.07em; } }
-.type-line { display: inline-block; max-width: calc(var(--chars, 20) * 1ch); }
-.type-caret { display: inline-block; animation: storyCaret 1s steps(1) infinite; }
-.scroll-reveal .type-line { width: 0; }
-.scroll-reveal.is-visible .type-line { animation: storyType calc(var(--chars, 20) * 45ms) steps(var(--chars, 20), end) 300ms both; }
-.scroll-reveal .after-type,
-.scroll-reveal .after-type-late { opacity: 0; }
-.scroll-reveal.is-visible .after-type { animation: fadeInUp .5s cubic-bezier(.16,1,.3,1) 1.1s both; }
-.scroll-reveal.is-visible .after-type-late { animation: fadeInUp .6s cubic-bezier(.16,1,.3,1) 1.4s both; }
-.scroll-reveal.is-visible .story-bar { transform-origin: bottom; animation: storyGrow .8s cubic-bezier(.16,1,.3,1) both; animation-delay: calc(1.5s + var(--row, 0) * 70ms); }
-.scroll-reveal.is-visible .story-row { animation: fadeInUp .45s cubic-bezier(.16,1,.3,1) both; animation-delay: calc(1.5s + var(--row, 0) * 90ms); }
-@keyframes storyType { from { width: 0; } to { width: calc(var(--chars, 20) * 1ch); } }
-@keyframes storyCaret { 50% { opacity: 0; } }
-@keyframes storyGrow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+/* Reader slider */
+.wpm-slider { -webkit-appearance: none; appearance: none; background: transparent; width: 100%; height: 20px; cursor: pointer; }
+.wpm-slider::-webkit-slider-runnable-track { height: 4px; background: var(--color-line); border-radius: 4px; }
+.wpm-slider::-moz-range-track { height: 4px; background: var(--color-line); border-radius: 4px; }
+.wpm-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; height: 16px; width: 16px; margin-top: -6px; border-radius: 50%; background: var(--color-ink); border: 0; box-shadow: 0 1px 3px rgb(0 0 0 / 0.5); }
+.wpm-slider::-moz-range-thumb { height: 16px; width: 16px; border-radius: 50%; background: var(--color-ink); border: 0; box-shadow: 0 1px 3px rgb(0 0 0 / 0.5); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

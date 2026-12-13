@@ -1,8 +1,7 @@
 import React from 'react';
-import { Upload, Loader2, Book, Trash2, ArrowRight, LayoutDashboard, Zap } from 'lucide-react';
+import { Upload, Loader2, Book, Trash2, ArrowRight, LayoutDashboard, Zap, Swords } from '../components/icons';
 import { FREE_BOOK_LIMIT, isPro, isServerAccount } from '../lib/plans';
-import ReadimentaryButton from '../components/app/ReadimentaryButton';
-import { BrandLockup } from '../components/BrandMark';
+import AppBar, { PageHeader } from '../components/app/AppBar';
 
 export default function LibraryScreen({
   isTransitioning,
@@ -11,6 +10,7 @@ export default function LibraryScreen({
   onUploadClick,
   onDashboardClick,
   onHomeClick,
+  onBattleClick,
   onFileUpload,
   library,
   onBookClick,
@@ -20,115 +20,80 @@ export default function LibraryScreen({
 }) {
   const showPlan = isServerAccount(user);
   const pro = isPro(user);
+  const used = Math.min(library.length, FREE_BOOK_LIMIT);
+
   return (
-    <div className={`min-h-screen bg-[#050505] transition-opacity duration-400 ${isTransitioning ? 'opacity-0' : 'opacity-100'}`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-20">
-        <header className="flex flex-col sm:flex-row justify-between sm:items-center gap-5 mb-10 sm:mb-16">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 flex-1 min-w-0">
-            <button type="button" onClick={onHomeClick} className="flex items-center" aria-label="Return to home">
-              <BrandLockup size={22} />
-            </button>
-            {showPlan && (pro ? (
-              <span className="rounded-full border border-teal-500/30 bg-teal-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-teal-300">Pro</span>
-            ) : (
-              <button onClick={onUpgrade} className="inline-flex items-center gap-2 rounded-full border border-teal-500/30 bg-teal-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-teal-300 hover:bg-teal-500/20 transition-colors" title="Upgrade to Pro">
-                <Zap size={11} /> Free · {Math.min(library.length, FREE_BOOK_LIMIT)}/{FREE_BOOK_LIMIT} book · Upgrade
+    <div className={`min-h-screen bg-canvas transition-opacity duration-400 ${isTransitioning ? 'opacity-0' : 'opacity-100'}`}>
+      <AppBar onHome={onHomeClick}>
+        {onBattleClick && <button type="button" onClick={onBattleClick} className="btn btn-ghost btn-sm hidden sm:inline-flex"><Swords size={16} /> Battle</button>}
+        <button type="button" onClick={onDashboardClick} className="btn btn-ghost btn-sm"><LayoutDashboard size={16} /> <span className="hidden min-[420px]:inline">Dashboard</span></button>
+        <button type="button" onClick={onUploadClick} disabled={isImporting} className="btn btn-primary btn-sm">
+          {isImporting ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />} Import PDF
+        </button>
+      </AppBar>
+      <input type="file" ref={fileInputRef} className="hidden" accept=".pdf" onChange={onFileUpload} />
+
+      <main className="mx-auto max-w-6xl px-4 sm:px-6 pt-10 sm:pt-14 pb-20">
+        <PageHeader
+          eyebrow="Library"
+          title="Your books"
+          text={library.length ? `${library.length} ${library.length === 1 ? 'document' : 'documents'}` : 'Import a PDF to start reading.'}
+          action={showPlan && (pro
+            ? <span className="chip">Pro</span>
+            : (
+              <button type="button" onClick={onUpgrade} className="card-inset px-4 py-3 flex items-center gap-3 text-left hover:bg-hover transition-colors">
+                <span>
+                  <span className="block text-[13px] text-muted">Free plan · <span className="tabular">{used} of {FREE_BOOK_LIMIT}</span> book</span>
+                  <span className="mt-1.5 block h-1 w-40 rounded-full bg-line overflow-hidden"><span className="block h-full bg-ink-2" style={{ width: `${(used / FREE_BOOK_LIMIT) * 100}%` }} /></span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-[14px] font-medium text-ink"><Zap size={16} className="text-accent" /> Upgrade</span>
               </button>
             ))}
-          </div>
+        />
 
-          <div className="grid grid-cols-3 sm:flex items-center gap-3 sm:gap-4">
-            <div className="relative block sm:inline-block group">
-              <button
-                onClick={onUploadClick}
-                disabled={isImporting}
-                className="relative z-10 w-full flex items-center justify-center gap-2 sm:gap-3 backdrop-blur-xl border border-amber-500/30 bg-amber-500/10 text-amber-500 px-3 sm:px-8 py-3 sm:py-4 font-bold tracking-[0.14em] sm:tracking-[0.2em] transition-all duration-300 hover:-translate-x-1 hover:-translate-y-1 active:translate-x-0 active:translate-y-0 text-[11px] sm:text-xs uppercase"
-              >
-                {isImporting ? <Loader2 className="animate-spin" size={16} /> : <Upload size={16} />}
-                IMPORT
-              </button>
-              <div className="absolute inset-0 border border-amber-500/10 translate-x-1.5 translate-y-1.5 z-0 transition-transform duration-300 group-hover:translate-x-2 group-hover:translate-y-2" />
-            </div>
-
-            <div className="relative block sm:inline-block group">
-              <button
-                onClick={onDashboardClick}
-                className="relative z-10 w-full flex items-center justify-center gap-2 sm:gap-3 backdrop-blur-xl border border-amber-500/30 bg-amber-500/10 text-amber-500 px-3 sm:px-8 py-3 sm:py-4 font-bold tracking-[0.14em] sm:tracking-[0.2em] transition-all duration-300 hover:-translate-x-1 hover:-translate-y-1 active:translate-x-0 active:translate-y-0 text-[11px] sm:text-xs uppercase"
-                title="Open dashboard"
-              >
-                <LayoutDashboard size={16} className="shrink-0" />
-                <span className="hidden min-[380px]:inline">DASHBOARD</span><span className="min-[380px]:hidden">STATS</span>
-              </button>
-              <div className="absolute inset-0 border border-amber-500/10 translate-x-1.5 translate-y-1.5 z-0 transition-transform duration-300 group-hover:translate-x-2 group-hover:translate-y-2" />
-            </div>
-
-            <div className="relative block sm:inline-block group">
-              <button
-                onClick={onHomeClick}
-                className="relative z-10 w-full flex items-center justify-center gap-2 sm:gap-3 backdrop-blur-xl border border-amber-500/30 bg-amber-500/10 text-amber-500 px-3 sm:px-8 py-3 sm:py-4 font-bold tracking-[0.14em] sm:tracking-[0.2em] transition-all duration-300 hover:-translate-x-1 hover:-translate-y-1 active:translate-x-0 active:translate-y-0 text-[11px] sm:text-xs uppercase"
-                title="Return to home"
-              >
-                HOME
-              </button>
-              <div className="absolute inset-0 border border-amber-500/10 translate-x-1.5 translate-y-1.5 z-0 transition-transform duration-300 group-hover:translate-x-2 group-hover:translate-y-2" />
-            </div>
-          </div>
-          <input type="file" ref={fileInputRef} className="hidden" accept=".pdf" onChange={onFileUpload} />
-        </header>
-
-        <div className="mb-10 sm:mb-16 text-center pt-4 sm:pt-8">
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-[0.3em] sm:tracking-[0.4em] text-white mb-4 uppercase">Library</h2>
-          <div className="w-24 h-[1px] bg-amber-500 mx-auto mb-6" />
-          <p className="text-white/40 text-[11px] tracking-[0.3em] uppercase">Your document collection</p>
-        </div>
-
-        <div className="space-y-4">
+        <div className="mt-8 sm:mt-10">
           {library.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-32">
-              <div className="w-20 h-20 bg-amber-500/10 rounded-3xl flex items-center justify-center text-amber-500/50 mb-6 border border-amber-500/20">
-                <Book size={40} />
-              </div>
-              <h3 className="text-xl font-bold text-white/60 mb-2 tracking-[0.2em] uppercase">No documents yet</h3>
-              <p className="text-sm text-white/40 mb-8 tracking-[0.2em] uppercase">Import a PDF to start reading</p>
-              <ReadimentaryButton onClick={onUploadClick}>
-                <Upload size={18} /> UPLOAD PDF <ArrowRight size={18} />
-              </ReadimentaryButton>
+            <div className="rounded-2xl border border-dashed border-line-strong px-6 py-16 sm:py-20 flex flex-col items-center text-center">
+              <span className="w-12 h-12 rounded-xl bg-raised flex items-center justify-center text-muted"><Book size={24} /></span>
+              <h2 className="mt-5 text-[18px] font-semibold text-ink">No documents yet</h2>
+              <p className="mt-1.5 max-w-sm text-[15px] text-muted">Drop in a book, paper or report as a PDF. It stays on this device.</p>
+              <button type="button" onClick={onUploadClick} disabled={isImporting} className="mt-6 btn btn-primary">
+                {isImporting ? <Loader2 size={18} className="animate-spin" /> : <Upload size={18} />} Import a PDF <ArrowRight size={18} />
+              </button>
             </div>
           ) : (
-            library.map((book) => (
-              <div
-                key={book.id}
-                onClick={() => onBookClick(book)}
-                onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onBookClick(book); } }}
-                role="button"
-                tabIndex={0}
-                aria-label={`Open ${book.title}`}
-                className="group bg-white/[0.04] backdrop-blur-xl border border-white/10 hover:border-amber-500/30 p-4 sm:p-6 rounded-2xl cursor-pointer transition-all duration-300 flex justify-between items-center gap-3 hover:bg-white/[0.07]"
-              >
-                <div className="flex items-center gap-4 sm:gap-6 min-w-0">
-                  <div className="w-11 h-11 sm:w-14 sm:h-14 shrink-0 bg-amber-500/10 rounded-2xl flex items-center justify-center text-amber-500 transition-all group-hover:bg-amber-500/20 group-hover:scale-105 border border-amber-500/20">
-                    <Book size={22} />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="text-base sm:text-lg font-semibold leading-snug group-hover:text-amber-400 transition-colors text-white break-words line-clamp-2">{book.title}</h3>
-                    <p className="text-[11px] text-white/45 font-mono tabular tracking-[0.16em] uppercase mt-2">
-                      {(book.words?.length || 0).toLocaleString()} words
-                      {book.status === 'processing' && ` · parsing ${book.parsedPages || 0}/${book.totalPages || '…'} pages`}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={(e) => onDeleteBook(e, book.id)}
-                  className="hover-reveal shrink-0 p-3 text-white/40 hover:text-red-500 hover:bg-red-500/10 rounded-xl transition-all opacity-0 group-hover:opacity-100 focus:opacity-100 border border-transparent hover:border-red-500/20"
-                  aria-label={`Delete ${book.title}`}
-                >
-                  <Trash2 size={20} />
-                </button>
-              </div>
-            ))
+            <ul className="grid gap-3 md:grid-cols-2">
+              {library.map((book) => {
+                const total = book.words?.length || 0;
+                const done = total ? Math.min(100, Math.round(((book.currentIndex || 0) / total) * 100)) : 0;
+                return (
+                  <li key={book.id} className="group relative card hover:bg-raised transition-colors">
+                    <button type="button" onClick={() => onBookClick(book)} aria-label={`Open ${book.title}`} className="w-full text-left p-4 sm:p-5 pr-16 flex items-center gap-4 min-w-0">
+                      <span className="w-11 h-11 shrink-0 rounded-lg bg-raised group-hover:bg-hover flex items-center justify-center text-ink-2 transition-colors"><Book size={20} /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[15px] font-medium text-ink leading-snug line-clamp-2 break-words">{book.title}</span>
+                        <span className="mt-1 block text-[13px] text-muted tabular">
+                          {book.status === 'processing'
+                            ? `Reading pages ${book.parsedPages || 0} of ${book.totalPages || '…'}`
+                            : `${total.toLocaleString()} words${done ? ` · ${done}% read` : ''}`}
+                        </span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(event) => onDeleteBook(event, book.id)}
+                      className="btn btn-ghost btn-icon btn-sm absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-negative sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
+                      aria-label={`Delete ${book.title}`}
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </div>
-      </div>
+      </main>
     </div>
   );
 }

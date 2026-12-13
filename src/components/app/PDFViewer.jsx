@@ -253,11 +253,11 @@ export default function PDFViewer({ pdfUrl, pdfData, currentWordIndex, totalWord
   if (!pdfUrl && !pdfData) return null;
 
   return (
-    <div className="h-full flex flex-col bg-[#050505] border-l border-white/5">
-      <div className="p-4 border-b border-white/5 flex items-center justify-between bg-white/5 backdrop-blur-xl">
+    <div className="h-full flex flex-col bg-surface">
+      <div className="h-12 px-3 sm:px-4 border-b border-line flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="text-[11px] font-bold tracking-[0.2em] uppercase text-white/50">Original PDF</span>
-          <span className="hidden xl:inline text-[11px] tracking-[0.14em] uppercase text-amber-400/60">Click any word to seek</span>
+          <span className="text-[13px] text-muted">Original PDF</span>
+          <span className="hidden xl:inline text-[12px] text-faint">Tap a word to jump there</span>
         </div>
         {numPages > 0 && (
           <div className="flex items-center gap-2">
@@ -265,20 +265,20 @@ export default function PDFViewer({ pdfUrl, pdfData, currentWordIndex, totalWord
               type="button"
               onClick={() => navigateToPage(requestedPageRef.current - 1)}
               disabled={page <= 1}
-              className="flex h-7 w-7 items-center justify-center rounded-md border border-white/10 bg-white/[0.03] text-white/55 transition-all hover:border-amber-400/50 hover:bg-amber-400/10 hover:text-amber-300 disabled:cursor-not-allowed disabled:opacity-25 disabled:hover:border-white/10 disabled:hover:bg-white/[0.03]"
+              className="btn btn-ghost btn-icon btn-sm disabled:opacity-30 disabled:cursor-not-allowed"
               title="Previous PDF page"
               aria-label="Previous PDF page"
             >
               <span aria-hidden="true">←</span>
             </button>
-            <span className="min-w-[88px] text-center text-[11px] font-bold tracking-[0.16em] uppercase text-white/40">
+            <span className="min-w-[88px] text-center text-[13px] text-muted tabular">
               Page {page} / {numPages}
             </span>
             <button
               type="button"
               onClick={() => navigateToPage(requestedPageRef.current + 1)}
               disabled={page >= numPages}
-              className="flex h-7 w-7 items-center justify-center rounded-md border border-white/10 bg-white/[0.03] text-white/55 transition-all hover:border-amber-400/50 hover:bg-amber-400/10 hover:text-amber-300 disabled:cursor-not-allowed disabled:opacity-25 disabled:hover:border-white/10 disabled:hover:bg-white/[0.03]"
+              className="btn btn-ghost btn-icon btn-sm disabled:opacity-30 disabled:cursor-not-allowed"
               title="Next PDF page"
               aria-label="Next PDF page"
             >
@@ -289,17 +289,17 @@ export default function PDFViewer({ pdfUrl, pdfData, currentWordIndex, totalWord
       </div>
       <div ref={containerRef} className="flex-1 overflow-auto p-3 sm:p-6 flex items-center justify-center relative">
         {isLoading && (
-          <div className="absolute inset-0 flex items-center justify-center text-xs tracking-[0.2em] uppercase text-white/40">
+          <div className="absolute inset-0 flex items-center justify-center text-[14px] text-muted">
             Loading PDF...
           </div>
         )}
         {loadError && !isLoading && (
-          <div className="absolute inset-0 flex items-center justify-center px-8 text-center text-xs tracking-[0.08em] uppercase text-red-300/80">
+          <div className="absolute inset-0 flex items-center justify-center px-8 text-center text-xs tracking-[0.08em] uppercase text-negative">
             {loadError}
           </div>
         )}
         <div className="max-w-[520px] w-full flex items-center justify-center">
-          <div className="relative shadow-2xl border border-white/10 rounded-lg overflow-hidden bg-black/20" style={{ width: textLayer.width || undefined, height: textLayer.height || undefined }}>
+          <div className="relative floating rounded-lg overflow-hidden bg-raised" style={{ width: textLayer.width || undefined, height: textLayer.height || undefined }}>
             <canvas ref={canvasRef} className="block max-w-full h-auto" />
             <div className="absolute inset-0" aria-label="Clickable PDF text layer">
               {textLayer.page === page && textLayer.items.map((item) => (
@@ -322,8 +322,8 @@ export default function PDFViewer({ pdfUrl, pdfData, currentWordIndex, totalWord
                       onClick={() => onSeekWord?.(word.index)}
                       className={`pointer-events-auto min-w-0 flex-1 rounded-[2px] border transition-colors duration-150 ${
                         word.index === currentWordIndex
-                          ? 'border-amber-400/80 bg-amber-400/25'
-                          : 'border-transparent bg-transparent hover:border-amber-400/80 hover:bg-amber-400/30'
+                          ? 'border-accent bg-accent/25'
+                          : 'border-transparent bg-transparent hover:border-accent/70 hover:bg-accent/20'
                       }`}
                       title={`Jump reader to “${word.text}”`}
                       aria-label={`Jump reader to ${word.text}`}

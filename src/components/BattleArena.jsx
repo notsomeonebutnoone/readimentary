@@ -1,11 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Swords, Copy, Share2, Check, ArrowRight, Trophy, RotateCcw, Timer, Zap, Mic, Keyboard, Gauge } from 'lucide-react';
+import { Swords, Copy, Share2, Check, ArrowRight, Trophy, RotateCcw, Timer, Mic, Keyboard, Gauge, Loader2, Download } from './icons';
 import { api } from '../lib/apiClient';
-import { Kicker, Highlight } from './LandingStory';
+import { OrpWord } from './LandingStory';
 import { readPendingClaim, savePendingClaim, clearPendingClaim } from '../lib/battleClaim';
+import { micSupported, useSpeechModel, loadSpeechModel, speechModelWasLoaded, requestMic, releaseMic, startRecording, transcribe, MODEL_SIZE_LABEL } from '../lib/speech';
 
-// Free 1v1 reading battle on the landing page. The server owns the clock; this component
-// only polls, draws the current phase and sends what the player typed.
+// The reading battle page: a solo speed test or a 1v1 race over one link.
+// The server owns the clock; this page polls, draws the current phase and sends each answer.
+// Spoken answers are turned into text on this device by a speech model that must finish
+// downloading before a battle can start.
 
 const TOKENS_KEY = 'readimentary-battle-tokens';
 const NAME_KEY = 'readimentary-battle-name';
@@ -13,8 +16,8 @@ const MODE_KEY = 'readimentary-battle-mode';
 const PACES = [300, 400, 500, 650, 800];
 // Typical silent reading speed for adults, from Brysbaert's 2019 review of 190 studies (about 238 WPM).
 const TYPICAL_WPM = 240;
-const SpeechRecognitionImpl = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition || null) : null;
-export const voiceSupported = Boolean(SpeechRecognitionImpl);
+// Stop listening this long before the round closes so there is time to turn speech into text.
+const VOICE_CUTOFF_MS = 4000;
 
 const readTokens = () => { try { return JSON.parse(localStorage.getItem(TOKENS_KEY) || '{}'); } catch { return {}; } };
 const saveToken = (id, token) => {
@@ -31,24 +34,10 @@ const codeFromUrl = () => {
 const setUrlCode = (code) => {
   const url = new URL(window.location.href);
   if (code) url.searchParams.set('battle', code); else url.searchParams.delete('battle');
-  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}`);
+  window.history.replaceState(window.history.state, '', `/battle${url.search}`);
 };
-const battleLink = (code) => `${window.location.origin}/?battle=${code}`;
-
-const orpIndex = (word) => Math.max(0, Math.floor((word.replace(/[^\w]/g, '').length - 1) / 2));
-
-const Panel = ({ children, className = '' }) => (
-  <div className={`rounded-2xl border border-white/10 bg-[#0a0a0a] ${className}`}>{children}</div>
-);
-
-const PrimaryButton = ({ children, onClick, disabled, tone = 'amber', type = 'button' }) => {
-  const styles = tone === 'pink' ? 'bg-pink-500 text-black hover:bg-pink-400' : tone === 'ghost' ? 'border border-white/15 text-white/80 hover:border-white/30 hover:text-white' : 'bg-amber-500 text-black hover:bg-amber-400';
-  return (
-    <button type={type} onClick={onClick} disabled={disabled} className={`inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-[13px] font-bold tracking-[0.04em] transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${styles}`}>
-      {children}
-    </button>
-  );
-};
+const battleLink = (code) => `${window.location.origin}/battle?battle=${code}`;
+const megabytes = (bytes) => (bytes / 1048576).toFixed(1);
 
 function useServerClock() {
   const offset = useRef(0);
@@ -76,98 +65,97 @@ const Scoreboard = ({ state }) => {
   const me = state.players[state.you];
   const them = state.solo ? null : state.players[state.you === 'host' ? 'guest' : 'host'];
   return (
-    <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-white/[0.06]">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 px-4 sm:px-6 py-3 border-b border-line">
       <div className="min-w-0">
-        <div className="text-[11px] uppercase tracking-[0.16em] text-white/35">You</div>
-        <div className="flex items-baseline gap-2 min-w-0"><span className="truncate text-sm text-white/80">{me?.name}</span><span className="font-mono text-lg font-bold text-amber-400 tabular">{me?.points ?? 0}</span></div>
+        <div className="text-[12px] text-muted">You</div>
+        <div className="flex items-baseline gap-2 min-w-0"><span className="truncate text-[14px] text-ink-2">{me?.name}</span><span className="text-[18px] font-semibold text-ink tabular">{me?.points ?? 0}</span></div>
       </div>
       <div className="flex items-center gap-1.5" aria-label={`Round ${Math.min((state.current ?? state.roundCount - 1) + 1, state.roundCount)} of ${state.roundCount}`}>
         {PACES.map((pace, index) => {
           const done = state.rounds[index]?.ended;
           const live = state.current === index && !done;
-          return <span key={pace} className={`h-1.5 rounded-full transition-all ${live ? 'w-6 bg-pink-400' : done ? 'w-3 bg-white/40' : 'w-3 bg-white/10'}`} />;
+          return <span key={pace} className={`h-1.5 rounded-full transition-[width,background-color] duration-300 ${live ? 'w-6 bg-ink' : done ? 'w-3 bg-muted' : 'w-3 bg-line-strong'}`} />;
         })}
       </div>
       <div className="min-w-0 text-right">
-        <div className="text-[11px] uppercase tracking-[0.16em] text-white/35">{state.solo ? 'Mode' : 'Opponent'}</div>
+        <div className="text-[12px] text-muted">{state.solo ? 'Mode' : 'Opponent'}</div>
         {state.solo
-          ? <div className="text-sm text-white/60">Speed test</div>
-          : <div className="flex items-baseline justify-end gap-2 min-w-0"><span className="font-mono text-lg font-bold text-teal-300 tabular">{them?.points ?? 0}</span><span className="truncate text-sm text-white/80">{them?.name || '…'}</span></div>}
+          ? <div className="text-[14px] text-ink-2">Speed test</div>
+          : <div className="flex items-baseline justify-end gap-2 min-w-0"><span className="text-[18px] font-semibold text-ink tabular">{them?.points ?? 0}</span><span className="truncate text-[14px] text-ink-2">{them?.name || '…'}</span></div>}
       </div>
     </div>
   );
 };
 
-const FlashWord = ({ word }) => {
-  if (!word) return <span className="text-white/25">•</span>;
-  const orp = orpIndex(word);
-  return (
-    <span className="grid grid-cols-[1fr_auto_1fr] w-full font-serif tracking-tight">
-      <span className="text-right text-white/85">{word.slice(0, orp)}</span>
-      <span className="text-pink-400 font-bold">{word[orp]}</span>
-      <span className="text-left text-white/85">{word.slice(orp + 1)}</span>
-    </span>
-  );
-};
+const LevelMeter = ({ level }) => (
+  <span className="flex items-end gap-[3px] h-5" aria-hidden="true">
+    {[0.35, 0.7, 1, 0.7, 0.35].map((weight, index) => (
+      <span key={index} className="w-[3px] rounded-full bg-ink-2 transition-[height] duration-100" style={{ height: `${Math.max(3, Math.min(20, 3 + level * weight * 24))}px` }} />
+    ))}
+  </span>
+);
 
-// Listens while the answer window is open and sends what was said once the player goes quiet.
-function VoiceAnswer({ setText, onLock, onBlocked }) {
-  const [listening, setListening] = useState(false);
+// Records one spoken answer, then turns it into text on this device.
+function VoiceAnswer({ stream, deadline, now, onText, onLock, onFallback }) {
+  const [phase, setPhase] = useState('listening');
+  const [level, setLevel] = useState(0);
+  const recorder = useRef(null);
+  const finished = useRef(false);
+
+  const finish = useCallback(async (manual) => {
+    if (finished.current || !recorder.current) return;
+    finished.current = true;
+    const { audio, heard } = await recorder.current.stop();
+    if (!heard) {
+      if (manual) onFallback('quiet'); else onLock('');
+      return;
+    }
+    setPhase('transcribing');
+    try {
+      const text = await transcribe(audio);
+      onText(text);
+      setPhase('done');
+      onLock(text);
+    } catch {
+      onFallback('error');
+    }
+  }, [onFallback, onLock, onText]);
+
   useEffect(() => {
-    let stopped = false;
-    let restarts = 0;
-    let silence;
-    let finalText = '';
-    let recognition;
-    const start = () => {
-      recognition = new SpeechRecognitionImpl();
-      recognition.lang = 'en-US';
-      recognition.interimResults = true;
-      recognition.continuous = true;
-      recognition.onstart = () => setListening(true);
-      recognition.onresult = (event) => {
-        let interim = '';
-        for (let i = event.resultIndex; i < event.results.length; i += 1) {
-          const result = event.results[i];
-          if (result.isFinal) finalText = `${finalText} ${result[0].transcript}`.trim();
-          else interim += result[0].transcript;
-        }
-        setText(`${finalText} ${interim}`.trim());
-        clearTimeout(silence);
-        if (finalText && !interim.trim()) {
-          silence = setTimeout(() => { stopped = true; try { recognition.stop(); } catch { /* already stopped */ } onLock(finalText); }, 1400);
-        }
-      };
-      recognition.onerror = (event) => {
-        if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(event.error)) { stopped = true; onBlocked(event.error); }
-      };
-      recognition.onend = () => {
-        setListening(false);
-        if (stopped) return;
-        restarts += 1;
-        if (restarts > 6) { stopped = true; onBlocked('ended'); return; }
-        try { start(); } catch { stopped = true; onBlocked('ended'); }
-      };
-      try { recognition.start(); } catch { stopped = true; onBlocked('start'); }
+    try {
+      recorder.current = startRecording(stream, { onLevel: setLevel, onSilence: () => finish(false) });
+    } catch {
+      onFallback('error');
+      return undefined;
+    }
+    const timer = setTimeout(() => finish(false), Math.max(500, deadline - VOICE_CUTOFF_MS - now()));
+    return () => {
+      clearTimeout(timer);
+      if (!finished.current) { finished.current = true; recorder.current?.stop(); }
     };
-    start();
-    return () => { stopped = true; clearTimeout(silence); try { recognition?.abort(); } catch { /* already stopped */ } };
     // Runs once per round; the parent remounts it with a new key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  if (phase === 'transcribing') {
+    return <div className="mt-3 h-12 flex items-center gap-3 px-4 card-inset text-[14px] text-muted"><Loader2 size={18} className="animate-spin" /> Turning your answer into text…</div>;
+  }
+  if (phase === 'done') return null;
   return (
-    <div className="mt-3 flex items-center gap-3 rounded-xl border border-pink-400/30 bg-pink-400/[0.05] px-4 py-3">
-      <span className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${listening ? 'bg-pink-500 text-black' : 'bg-white/10 text-white/60'}`}>
-        {listening && <span className="absolute inset-0 rounded-full bg-pink-500/50 animate-ping" />}
-        <Mic size={16} className="relative" />
-      </span>
-      <span className="text-sm text-white/70">{listening ? 'Listening. Say the sentence, then pause.' : 'Starting the microphone…'}</span>
+    <div className="mt-3 flex flex-wrap items-center gap-3 px-4 py-3 card-inset">
+      <Mic size={18} className="text-ink" />
+      <LevelMeter level={level} />
+      <span className="flex-1 min-w-[10rem] text-[14px] text-ink-2">Listening. Say the sentence, then pause.</span>
+      <button type="button" onClick={() => finish(true)} className="btn btn-secondary btn-sm">Done</button>
+      <button type="button" onClick={() => onFallback('manual')} className="btn btn-ghost btn-sm">Type instead</button>
     </div>
   );
 }
 
-function RoundStage({ state, now, onSubmit, submitting, mode, onVoiceBlocked }) {
+function RoundStage({ state, now, onSubmit, submitting, voice, stream }) {
   const [text, setText] = useState('');
+  const [typedRound, setTypedRound] = useState(-1);
+  const [voiceNote, setVoiceNote] = useState('');
   const inputRef = useRef(null);
   const autoSent = useRef(-1);
   const index = state.current;
@@ -181,16 +169,22 @@ function RoundStage({ state, now, onSubmit, submitting, mode, onVoiceBlocked }) 
   let phase = state.phase;
   if (round && phase !== 'between') phase = t < round.flashStart ? 'countdown' : t < round.flashEnd ? 'flash' : 'typing';
 
-  const voice = mode === 'voice' && voiceSupported;
-  const send = (value) => { if (autoSent.current === index) return; autoSent.current = index; onSubmit(index, value); };
+  const speaking = voice && Boolean(stream) && typedRound !== index;
+  const send = (value, how) => { if (autoSent.current === index) return; autoSent.current = index; onSubmit(index, value, how); };
 
-  useEffect(() => { setText(''); autoSent.current = -1; }, [index]);
-  useEffect(() => { if (phase === 'typing' && !submitted && !voice) inputRef.current?.focus({ preventScroll: true }); }, [phase, submitted, voice]);
+  useEffect(() => { setText(''); setVoiceNote(''); autoSent.current = -1; }, [index]);
+  useEffect(() => { if (phase === 'typing' && !submitted && !speaking) inputRef.current?.focus({ preventScroll: true }); }, [phase, submitted, speaking]);
 
-  // When the window closes, send whatever was typed or said so a near miss still scores.
+  // When the window closes, send whatever was typed so a near miss still scores.
   useEffect(() => {
-    if (phase === 'typing' && !submitted && round?.deadline && t >= round.deadline - 250 && autoSent.current !== index) send(text);
+    if (phase === 'typing' && !submitted && round?.deadline && t >= round.deadline - 250 && autoSent.current !== index) send(text, speaking ? 'voice' : 'type');
   });
+
+  const lockVoice = useCallback((value) => send(value, 'voice'), [index]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fallback = useCallback((reason) => {
+    setTypedRound(index);
+    setVoiceNote(reason === 'quiet' ? 'No speech came through, so type this one.' : reason === 'error' ? 'The microphone stopped, so type this one.' : '');
+  }, [index]);
 
   if (phase === 'between') {
     const previous = state.rounds[index - 1];
@@ -198,14 +192,14 @@ function RoundStage({ state, now, onSubmit, submitting, mode, onVoiceBlocked }) 
     const theirLast = opponent?.rounds?.[index - 1];
     const seconds = Math.max(0, Math.ceil((round.start - t) / 1000));
     return (
-      <div className="px-4 sm:px-6 py-5 sm:py-6">
-        <div className="text-[11px] uppercase tracking-[0.16em] text-white/35">Round {index} · {previous?.wpm} WPM</div>
-        <p className="mt-2 text-base sm:text-lg text-white/85 leading-relaxed">{previous?.words?.join(' ')}</p>
-        <div className={`mt-5 grid ${state.solo ? 'grid-cols-1' : 'grid-cols-2'} gap-2 sm:gap-3`}>
-          <RoundResult label="You" result={myLast} tone="text-amber-400" />
-          {!state.solo && <RoundResult label={opponent?.name || 'Opponent'} result={theirLast} tone="text-teal-300" />}
+      <div className="px-4 sm:px-6 py-6">
+        <div className="text-[13px] text-muted">Round {index} · {previous?.wpm} WPM</div>
+        <p className="mt-2 text-[17px] text-ink leading-relaxed">{previous?.words?.join(' ')}</p>
+        <div className={`mt-5 grid ${state.solo ? 'grid-cols-1' : 'grid-cols-2'} gap-3`}>
+          <RoundResult label="You" result={myLast} />
+          {!state.solo && <RoundResult label={opponent?.name || 'Opponent'} result={theirLast} />}
         </div>
-        <div className="mt-5 flex items-center gap-2 font-mono text-[12px] text-white/45"><Timer size={13} /> Round {index + 1} at {round.wpm} WPM starts in {seconds}s</div>
+        <div className="mt-5 flex items-center gap-2 text-[13px] text-muted tabular"><Timer size={16} /> Round {index + 1} at {round.wpm} WPM starts in {seconds}s</div>
       </div>
     );
   }
@@ -215,12 +209,12 @@ function RoundStage({ state, now, onSubmit, submitting, mode, onVoiceBlocked }) 
   if (phase === 'countdown') {
     const seconds = Math.max(1, Math.ceil((round.flashStart - t) / 1000));
     return (
-      <div className="px-4 sm:px-6 py-8 sm:py-10 text-center">
-        <div className="text-[11px] uppercase tracking-[0.16em] text-white/35">Round {index + 1} of {state.roundCount}</div>
-        <div className="mt-2 text-sm text-white/60">Words flash at <span className="text-pink-300 font-semibold">{round.wpm} WPM</span>. Remember the sentence.</div>
+      <div className="px-4 sm:px-6 py-10 text-center">
+        <div className="text-[13px] text-muted">Round {index + 1} of {state.roundCount}</div>
+        <div className="mt-1 text-[15px] text-ink-2">Words flash at <span className="text-ink font-semibold tabular">{round.wpm} WPM</span>. Remember the sentence.</div>
         {seconds > 3
-          ? <div className="mt-6 text-3xl sm:text-4xl font-bold text-white/80">Get ready</div>
-          : <div key={seconds} className="mt-6 text-6xl sm:text-7xl font-bold tabular text-white animate-scale-in">{seconds}</div>}
+          ? <div className="mt-8 text-[2rem] font-semibold text-ink-2">Get ready</div>
+          : <div key={seconds} className="mt-6 text-[4.5rem] leading-none font-bold tabular text-ink animate-scale-in">{seconds}</div>}
       </div>
     );
   }
@@ -230,12 +224,13 @@ function RoundStage({ state, now, onSubmit, submitting, mode, onVoiceBlocked }) 
     const wordIndex = Math.min(words.length - 1, Math.floor((t - round.flashStart) / (60000 / round.wpm)));
     return (
       <div className="px-4 sm:px-6 py-6">
-        <div className="relative h-32 sm:h-40 flex items-center justify-center border-y border-white/[0.07]">
-          <div className="absolute inset-y-0 left-1/2 w-px bg-pink-400/40" aria-hidden="true" />
-          <div className="relative w-full text-[2rem] sm:text-5xl"><FlashWord word={words[wordIndex]} /></div>
+        <div className="relative h-40 sm:h-52 flex items-center justify-center card-inset">
+          <span className="absolute top-0 left-1/2 h-4 w-px bg-line-strong" aria-hidden="true" />
+          <span className="absolute bottom-0 left-1/2 h-4 w-px bg-line-strong" aria-hidden="true" />
+          <div className="relative w-full px-3 text-[2.25rem] sm:text-[3.5rem] leading-none font-serif tracking-tight"><OrpWord word={words[wordIndex]} /></div>
         </div>
-        <div className="mt-4 h-1 rounded-full bg-white/[0.06] overflow-hidden">
-          <div className="h-full bg-pink-400/70" style={{ width: `${words.length ? ((wordIndex + 1) / words.length) * 100 : 0}%` }} />
+        <div className="mt-4 h-1 rounded-full bg-line overflow-hidden">
+          <div className="h-full bg-ink-2" style={{ width: `${words.length ? ((wordIndex + 1) / words.length) * 100 : 0}%` }} />
         </div>
       </div>
     );
@@ -244,46 +239,47 @@ function RoundStage({ state, now, onSubmit, submitting, mode, onVoiceBlocked }) 
   const left = Math.max(0, round.deadline - t);
   const share = Math.min(1, left / state.typeWindowMs);
   return (
-    <form className="px-4 sm:px-6 py-5 sm:py-6" onSubmit={(event) => { event.preventDefault(); if (!submitted) send(text); }}>
-      <label htmlFor="battle-answer" className="text-sm text-white/70">{voice ? 'Say the sentence you just read.' : 'Type the sentence you just read.'}</label>
-      {voice && !submitted && <VoiceAnswer key={index} setText={setText} onLock={send} onBlocked={onVoiceBlocked} />}
-      {voice ? (
-        <p className="mt-3 min-h-[3.25rem] rounded-xl border border-white/10 bg-black/40 px-4 py-3.5 text-base text-white/85">{text || <span className="text-white/25">{submitted ? 'Locked in' : 'Your words show here…'}</span>}</p>
+    <form className="px-4 sm:px-6 py-6" onSubmit={(event) => { event.preventDefault(); if (!submitted) send(text, speaking ? 'voice' : 'type'); }}>
+      <label htmlFor="battle-answer" className="text-[15px] text-ink">{speaking ? 'Say the sentence you just read.' : 'Type the sentence you just read.'}</label>
+      {speaking && !submitted && <VoiceAnswer key={index} stream={stream} deadline={round.deadline} now={now} onText={setText} onLock={lockVoice} onFallback={fallback} />}
+      {voiceNote && <p className="mt-2 text-[13px] text-muted">{voiceNote}</p>}
+      {speaking ? (
+        <p className="mt-3 min-h-12 px-4 py-3 card-inset text-[16px] text-ink">{text || <span className="text-faint">{submitted ? 'Locked in' : 'Your words show here'}</span>}</p>
       ) : (
-      <input
-        id="battle-answer"
-        ref={inputRef}
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        disabled={submitted}
-        autoComplete="off"
-        autoCorrect="off"
-        autoCapitalize="off"
-        spellCheck={false}
-        maxLength={300}
-        placeholder={submitted ? 'Locked in' : 'Start typing…'}
-        className="mt-3 w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3.5 text-base text-white placeholder:text-white/25 outline-none focus:border-amber-500/60 disabled:opacity-60"
-      />
+        <input
+          id="battle-answer"
+          ref={inputRef}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          disabled={submitted}
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          maxLength={300}
+          placeholder={submitted ? 'Locked in' : 'Start typing'}
+          className="field mt-3 h-12 text-[16px]"
+        />
       )}
-      <div className="mt-3 h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
-        <div className={`h-full ${share < 0.25 ? 'bg-pink-400' : 'bg-amber-500'}`} style={{ width: `${share * 100}%` }} />
+      <div className="mt-4 h-1 rounded-full bg-line overflow-hidden">
+        <div className={`h-full ${share < 0.25 ? 'bg-negative' : 'bg-ink-2'}`} style={{ width: `${share * 100}%` }} />
       </div>
       <div className="mt-4 flex items-center justify-between gap-3">
-        <span className="font-mono text-[12px] text-white/45 tabular">{(left / 1000).toFixed(1)}s left</span>
+        <span className="text-[13px] text-muted tabular">{(left / 1000).toFixed(1)}s left</span>
         {submitted
-          ? <span className="text-[13px] text-white/55">{state.solo ? 'Scoring…' : `Locked in. Waiting for ${opponent?.name || 'your opponent'}…`}</span>
-          : <PrimaryButton type="submit" disabled={submitting}>Lock it in <ArrowRight size={14} /></PrimaryButton>}
+          ? <span className="text-[14px] text-muted">{state.solo ? 'Scoring…' : `Locked in. Waiting for ${opponent?.name || 'your opponent'}…`}</span>
+          : !speaking && <button type="submit" disabled={submitting} className="btn btn-primary">Lock it in <ArrowRight size={18} /></button>}
       </div>
     </form>
   );
 }
 
-const RoundResult = ({ label, result, tone }) => (
-  <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-3 min-w-0">
-    <div className="truncate text-[11px] uppercase tracking-[0.14em] text-white/35">{label}</div>
+const RoundResult = ({ label, result }) => (
+  <div className="card-inset px-4 py-3 min-w-0">
+    <div className="truncate text-[13px] text-muted">{label}</div>
     {result?.pts !== undefined
-      ? <div className="mt-1 flex items-baseline gap-2"><span className={`text-xl font-bold tabular ${tone}`}>+{result.pts}</span><span className="font-mono text-[12px] text-white/45 tabular">{Math.round(result.acc * 100)}% right</span>{result.mode === 'voice' && <Mic size={12} className="text-pink-300/70" aria-label="Spoken" />}</div>
-      : <div className="mt-1 text-sm text-white/45">{result?.missed ? 'Ran out of time' : '…'}</div>}
+      ? <div className="mt-1 flex items-baseline gap-2"><span className="text-[20px] font-semibold text-ink tabular">+{result.pts}</span><span className="text-[13px] text-muted tabular">{Math.round(result.acc * 100)}% right</span>{result.mode === 'voice' && <Mic size={14} className="text-muted" aria-label="Spoken" />}</div>
+      : <div className="mt-1 text-[14px] text-muted">{result?.missed ? 'Ran out of time' : '…'}</div>}
   </div>
 );
 
@@ -295,99 +291,126 @@ function Results({ state, onRematch, onChallenge, onStart, onJoinRematch, rematc
   const best = me?.bestWpm || 0;
   const times = best ? Math.round((best / TYPICAL_WPM) * 10) / 10 : 0;
   return (
-    <div className="px-4 sm:px-6 py-5 sm:py-7">
-      <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-white/35"><Trophy size={13} className={won || state.solo ? 'text-amber-400' : 'text-white/35'} /> {state.solo ? 'Your result' : 'Final score'}</div>
-      <h3 className="mt-1.5 text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-white">{headline}</h3>
+    <div className="px-4 sm:px-6 py-6 sm:py-8">
+      <div className="flex items-center gap-2 text-[13px] text-muted"><Trophy size={16} /> {state.solo ? 'Your result' : 'Final score'}</div>
+      <h3 className="mt-2 display text-[2rem] sm:text-[2.5rem]">{headline}</h3>
       {!state.solo && (
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3">
-          <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-2.5"><div className="text-[11px] uppercase tracking-[0.14em] text-white/40">You</div><div className="text-2xl font-bold text-amber-400 tabular">{me?.points ?? 0}</div></div>
-          <div className="rounded-xl border border-teal-400/25 bg-teal-400/[0.06] px-4 py-2.5 min-w-0"><div className="truncate text-[11px] uppercase tracking-[0.14em] text-white/40">{them?.name}</div><div className="text-2xl font-bold text-teal-300 tabular">{them?.points ?? 0}</div></div>
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <div className="card-inset px-4 py-3"><div className="text-[13px] text-muted">You</div><div className="text-[24px] font-semibold text-ink tabular">{me?.points ?? 0}</div></div>
+          <div className="card-inset px-4 py-3 min-w-0"><div className="truncate text-[13px] text-muted">{them?.name}</div><div className="text-[24px] font-semibold text-ink tabular">{them?.points ?? 0}</div></div>
         </div>
       )}
-      <p className="mt-4 text-[15px] text-white/70 leading-relaxed">
+      <p className="mt-4 max-w-xl text-[15px] text-ink-2 leading-relaxed">
         {best
-          ? <>You read and recalled a full sentence at <Highlight tone="pink">{best} WPM</Highlight>. That is about {times}x the typical adult, who reads around {TYPICAL_WPM} words a minute.</>
+          ? <>You read and recalled a full sentence at <span className="text-ink font-semibold tabular">{best} WPM</span>. That is about {times}x the typical adult, who reads around {TYPICAL_WPM} words a minute.</>
           : <>The fast rounds are hard at first. A few minutes a day with your own books is how that changes.</>}
       </p>
 
       {best > 0 && !user && (
-        <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+        <div className="mt-5 card-inset p-4 flex flex-col sm:flex-row sm:items-center gap-3">
           <div className="flex-1">
-            <div className="text-[15px] font-semibold text-white">Put {best} WPM on this week's board.</div>
-            <div className="mt-0.5 text-[13px] text-white/55">Free account, one tap with Google. Guest scores are not kept.</div>
+            <div className="text-[15px] font-semibold text-ink">Put {best} WPM on this week's board.</div>
+            <div className="mt-0.5 text-[13px] text-muted">Free account, one tap with Google. Guest scores are not kept.</div>
           </div>
-          <PrimaryButton onClick={onSave}>Save my score <ArrowRight size={14} /></PrimaryButton>
+          <button type="button" onClick={onSave} className="btn btn-primary">Save my score <ArrowRight size={18} /></button>
         </div>
       )}
       {best > 0 && user && claim?.status === 'saved' && (
-        <div className="mt-4 rounded-xl border border-teal-400/30 bg-teal-400/[0.07] px-4 py-3 text-[14px] text-white/85">
-          Saved. You are <span className="font-bold text-teal-300">#{claim.rank}</span> this week{claim.bestWpm > best ? `, with your best of ${claim.bestWpm} WPM` : ''}.
+        <div className="mt-5 card-inset px-4 py-3 text-[15px] text-ink-2">
+          Saved. You are <span className="font-semibold text-ink">#{claim.rank}</span> this week{claim.bestWpm > best ? `, with your best of ${claim.bestWpm} WPM` : ''}.
         </div>
       )}
-      {best > 0 && user && claim?.status === 'saving' && <p className="mt-4 text-[13px] text-white/45">Saving your score…</p>}
+      {best > 0 && user && claim?.status === 'saving' && <p className="mt-5 text-[14px] text-muted">Saving your score…</p>}
 
       {state.nextId && !rematchMine && (
-        <div className="mt-4 flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-pink-400/25 bg-pink-400/[0.06] px-4 py-3">
-          <span className="flex-1 text-sm text-white/80">{them?.name || 'Your opponent'} wants a rematch.</span>
-          <PrimaryButton tone="pink" onClick={onJoinRematch}>Accept rematch</PrimaryButton>
+        <div className="mt-5 card-inset px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
+          <span className="flex-1 text-[15px] text-ink-2">{them?.name || 'Your opponent'} wants a rematch.</span>
+          <button type="button" onClick={onJoinRematch} className="btn btn-primary">Accept rematch</button>
         </div>
       )}
 
-      <div className="mt-4 flex flex-col sm:flex-row flex-wrap gap-2.5">
+      <div className="mt-6 flex flex-col sm:flex-row flex-wrap gap-3">
         {state.solo
-          ? <PrimaryButton tone="pink" onClick={onChallenge}><Swords size={14} /> Challenge a friend to beat it</PrimaryButton>
-          : (!state.nextId || rematchMine) && <PrimaryButton tone="pink" onClick={onRematch}><RotateCcw size={14} /> Rematch</PrimaryButton>}
+          ? <button type="button" onClick={onChallenge} className={`btn ${best > 0 && !user ? 'btn-secondary' : 'btn-primary'}`}><Swords size={18} /> Challenge a friend to beat it</button>
+          : (!state.nextId || rematchMine) && <button type="button" onClick={onRematch} className="btn btn-primary"><RotateCcw size={18} /> Rematch</button>}
         {state.solo
-          ? <PrimaryButton tone="ghost" onClick={onRematch}><RotateCcw size={14} /> Try again</PrimaryButton>
-          : <PrimaryButton tone="ghost" onClick={onChallenge}><Swords size={14} /> Challenge someone new</PrimaryButton>}
-        {(user || !best) && <PrimaryButton onClick={onStart}>{user ? 'Open your library' : 'Train free with your PDFs'} <ArrowRight size={14} /></PrimaryButton>}
+          ? <button type="button" onClick={onRematch} className="btn btn-secondary"><RotateCcw size={18} /> Try again</button>
+          : <button type="button" onClick={onChallenge} className="btn btn-secondary"><Swords size={18} /> Challenge someone new</button>}
+        {(user || !best) && <button type="button" onClick={onStart} className="btn btn-ghost">{user ? 'Open your library' : 'Train free with your PDFs'} <ArrowRight size={18} /></button>}
       </div>
     </div>
   );
 }
 
-function ModeToggle({ mode, onChange }) {
+function SpeechModelStatus({ model, onRetry, onType }) {
+  if (model.status === 'ready') {
+    return <p className="mt-3 flex items-center gap-2 text-[13px] text-muted"><Check size={16} className="text-positive" /> Speech model ready. It runs on this device, so your voice stays here.</p>;
+  }
+  if (model.status === 'error') {
+    return (
+      <div className="mt-3 card-inset p-3">
+        <p className="text-[13px] text-ink-2">The speech model did not load. Check your connection and try again, or type your answers.</p>
+        <div className="mt-3 flex gap-2">
+          <button type="button" onClick={onRetry} className="btn btn-secondary btn-sm"><RotateCcw size={16} /> Try again</button>
+          <button type="button" onClick={onType} className="btn btn-ghost btn-sm">Type instead</button>
+        </div>
+      </div>
+    );
+  }
+  const downloading = model.status === 'downloading' && model.total > 0;
+  const share = downloading ? Math.min(1, model.loaded / model.total) : 0;
+  const label = model.status === 'warming' ? 'Starting the speech engine…'
+    : downloading ? `Downloading speech model · ${megabytes(model.loaded)} of ${megabytes(model.total)} MB`
+      : 'Getting the speech model…';
+  return (
+    <div className="mt-3 card-inset p-3" role="status" aria-live="polite">
+      <div className="flex items-center gap-2 text-[13px] text-ink-2"><Download size={16} className="text-muted" /> <span className="tabular">{label}</span></div>
+      <div className="mt-2.5 h-1 rounded-full bg-line overflow-hidden">
+        <div className={`h-full rounded-full bg-ink-2 transition-[width] duration-200 ${downloading ? '' : 'w-1/3 animate-pulse'}`} style={downloading ? { width: `${Math.max(2, share * 100)}%` } : undefined} />
+      </div>
+      <p className="mt-2 text-[12px] text-faint">One-time download, {MODEL_SIZE_LABEL}. The battle starts once it is ready.</p>
+    </div>
+  );
+}
+
+function AnswerMode({ mode, onChange, model, onRetry }) {
   return (
     <div>
-      <div className="text-[11px] uppercase tracking-[0.16em] text-white/35">Answer by</div>
-      <div role="radiogroup" aria-label="Answer by" className="mt-2 grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-black/40 p-1">
-        {[['type', 'Typing', Keyboard], ['voice', 'Speaking', Mic]].map(([value, label, Icon]) => {
-          const disabled = value === 'voice' && !voiceSupported;
-          return (
-            <button key={value} type="button" role="radio" aria-checked={mode === value} disabled={disabled} onClick={() => onChange(value)}
-              className={`inline-flex items-center justify-center gap-2 rounded-lg py-2.5 text-[13px] font-semibold transition-colors disabled:opacity-35 disabled:cursor-not-allowed ${mode === value ? 'bg-white text-black' : 'text-white/60 hover:text-white'}`}>
-              <Icon size={14} /> {label}
-            </button>
-          );
-        })}
+      <span className="label" id="answer-mode-label">Answer by</span>
+      <div role="radiogroup" aria-labelledby="answer-mode-label" className="grid grid-cols-2 gap-1 rounded-[10px] bg-canvas p-1 border border-line">
+        {[['type', 'Typing', Keyboard], ['voice', 'Speaking', Mic]].map(([value, label, Icon]) => (
+          <button key={value} type="button" role="radio" aria-checked={mode === value} disabled={value === 'voice' && !micSupported} onClick={() => onChange(value)}
+            className={`h-9 inline-flex items-center justify-center gap-2 rounded-md text-[14px] font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${mode === value ? 'bg-raised text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]' : 'text-muted hover:text-ink'}`}>
+            <Icon size={16} /> {label}
+          </button>
+        ))}
       </div>
-      <p className="mt-1.5 text-[11px] leading-4 text-white/35">
-        {voiceSupported
-          ? (mode === 'voice' ? 'Your browser turns speech into text, so it may send the audio to its speech service. Same scoring as typing.' : 'Speaking works in Chrome, Edge and Safari.')
-          : 'Speaking needs Chrome, Edge or Safari. This browser can only type.'}
-      </p>
+      {mode === 'voice' && <SpeechModelStatus model={model} onRetry={onRetry} onType={() => onChange('type')} />}
+      {!micSupported && <p className="mt-2 text-[12px] text-faint">This browser cannot record audio, so answers are typed.</p>}
     </div>
   );
 }
 
 function Leaderboard({ data }) {
-  if (!data) return null;
-  const { entries = [], you } = data;
+  const entries = data?.entries || [];
+  const you = data?.you;
   return (
-    <div className="mt-3 rounded-2xl border border-white/10 bg-[#0a0a0a] overflow-hidden">
-      <div className="flex items-center justify-between px-4 sm:px-6 py-2.5 border-b border-white/[0.06]">
-        <span className="flex items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-white/45"><Gauge size={13} className="text-amber-400" /> This week's fastest readers</span>
-        {you && <span className="font-mono text-[12px] text-teal-300">You: #{you.rank}</span>}
+    <div className="card overflow-hidden">
+      <div className="h-12 flex items-center justify-between px-4 sm:px-5 border-b border-line">
+        <span className="flex items-center gap-2 text-[14px] font-medium text-ink"><Gauge size={18} className="text-muted" /> This week's fastest</span>
+        {you && <span className="text-[13px] text-muted tabular">You: #{you.rank}</span>}
       </div>
-      {entries.length === 0 ? (
-        <p className="px-4 sm:px-6 py-4 text-[13px] text-white/50">No saved scores yet this week. Take the test and the top spot is yours.</p>
+      {!data ? (
+        <p className="px-4 sm:px-5 py-4 text-[14px] text-muted">Loading the board…</p>
+      ) : entries.length === 0 ? (
+        <p className="px-4 sm:px-5 py-4 text-[14px] text-muted">No saved scores yet this week. Take the test and the top spot is yours.</p>
       ) : (
         <ol>
           {entries.map((entry, index) => (
-            <li key={`${entry.name}-${index}`} className={`grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-2 px-4 sm:px-6 py-2 border-b border-white/[0.04] last:border-b-0 ${entry.you ? 'bg-teal-400/[0.06]' : ''}`}>
-              <span className={`font-mono text-[12px] tabular ${index === 0 ? 'text-amber-400' : 'text-white/35'}`}>{index + 1}</span>
-              <span className="truncate text-sm text-white/80">{entry.name}{entry.you ? ' (you)' : ''}{entry.mode === 'voice' && <Mic size={11} className="inline ml-1.5 text-pink-300/70" aria-label="Spoken" />}</span>
-              <span className="font-mono text-[13px] text-white/70 tabular">{entry.bestWpm} WPM</span>
+            <li key={`${entry.name}-${index}`} className={`h-11 grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-2 px-4 sm:px-5 border-b border-line last:border-b-0 ${entry.you ? 'bg-raised' : ''}`}>
+              <span className="text-[13px] text-faint tabular">{index + 1}</span>
+              <span className="truncate text-[14px] text-ink-2">{entry.name}{entry.you ? ' (you)' : ''}{entry.mode === 'voice' && <Mic size={14} className="inline ml-1.5 align-[-2px] text-faint" aria-label="Spoken" />}</span>
+              <span className="text-[14px] text-ink tabular">{entry.bestWpm} WPM</span>
             </li>
           ))}
         </ol>
@@ -395,6 +418,24 @@ function Leaderboard({ data }) {
     </div>
   );
 }
+
+const HowItWorksCard = () => (
+  <div className="card p-4 sm:p-5">
+    <h2 className="text-[14px] font-medium text-ink">How it works</h2>
+    <ol className="mt-4 space-y-4">
+      {[
+        ['Words flash one at a time', 'Five sentences, faster each round: 300 up to 800 WPM.'],
+        ['Type or say it back', 'You get 25 seconds. Accuracy scores most, speed adds a bonus.'],
+        ['See your real speed', 'Your score is the fastest round you recalled at least 80% of.']
+      ].map(([title, text], index) => (
+        <li key={title} className="grid grid-cols-[1.5rem_1fr] gap-2">
+          <span className="text-[13px] text-faint tabular pt-px">{index + 1}</span>
+          <span><span className="block text-[14px] text-ink-2">{title}</span><span className="block mt-0.5 text-[13px] leading-snug text-muted">{text}</span></span>
+        </li>
+      ))}
+    </ol>
+  </div>
+);
 
 function SharePanel({ code, hostName, onCancel }) {
   const link = battleLink(code);
@@ -407,32 +448,31 @@ function SharePanel({ code, hostName, onCancel }) {
     try { await navigator.share({ title: 'Reading battle', text: message, url: link }); } catch { /* dismissed */ }
   };
   return (
-    <div className="px-4 sm:px-6 py-5 sm:py-7">
-      <div className="text-[11px] uppercase tracking-[0.16em] text-white/35">Battle {code}</div>
-      <h3 className="mt-2 text-2xl sm:text-3xl font-bold tracking-[-0.03em] text-white">Send this link to your opponent.</h3>
-      <p className="mt-2 text-[15px] text-white/55">The battle starts the moment they open it and tap accept.</p>
-      <div className="mt-5 flex items-stretch gap-2">
-        <input readOnly value={link} onFocus={(event) => event.target.select()} aria-label="Battle link" className="min-w-0 flex-1 rounded-xl border border-white/15 bg-black/40 px-3.5 py-3 font-mono text-[13px] text-white/80 outline-none" />
-        <button type="button" onClick={copy} className="shrink-0 inline-flex items-center gap-2 rounded-xl border border-white/15 px-3.5 text-[13px] text-white/80 hover:border-white/30">{copied ? <Check size={15} className="text-teal-300" /> : <Copy size={15} />}<span className="hidden sm:inline">{copied ? 'Copied' : 'Copy'}</span></button>
+    <div className="px-4 sm:px-6 py-6 sm:py-8">
+      <h3 className="display text-[1.75rem] sm:text-[2rem]">Send this link to your opponent.</h3>
+      <p className="mt-2 text-[15px] text-muted">The battle starts the moment they open it and accept.</p>
+      <div className="mt-6 flex items-stretch gap-2">
+        <input readOnly value={link} onFocus={(event) => event.target.select()} aria-label="Battle link" className="field min-w-0 flex-1 text-[14px] text-ink-2" />
+        <button type="button" onClick={copy} className="btn btn-secondary shrink-0">{copied ? <Check size={18} className="text-positive" /> : <Copy size={18} />}<span className="hidden sm:inline">{copied ? 'Copied' : 'Copy'}</span></button>
       </div>
-      <div className="mt-3 flex flex-col sm:flex-row gap-2.5">
-        {typeof navigator !== 'undefined' && navigator.share && <PrimaryButton tone="pink" onClick={share}><Share2 size={14} /> Share link</PrimaryButton>}
-        <a href={`https://wa.me/?text=${encodeURIComponent(`${message} ${link}`)}`} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 px-5 py-3 text-[13px] font-bold text-white/80 hover:border-white/30">Send on WhatsApp</a>
+      <div className="mt-3 flex flex-col sm:flex-row gap-2">
+        {typeof navigator !== 'undefined' && navigator.share && <button type="button" onClick={share} className="btn btn-primary"><Share2 size={18} /> Share link</button>}
+        <a href={`https://wa.me/?text=${encodeURIComponent(`${message} ${link}`)}`} target="_blank" rel="noreferrer" className="btn btn-secondary">Send on WhatsApp</a>
       </div>
-      <div className="mt-6 flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2 text-[13px] text-white/50"><span className="w-1.5 h-1.5 rounded-full bg-pink-400 animate-pulse" /> Waiting for your opponent…</span>
-        <button type="button" onClick={onCancel} className="text-[12px] text-white/40 hover:text-white/70">Cancel</button>
+      <div className="mt-8 flex items-center justify-between gap-3">
+        <span className="flex items-center gap-2 text-[14px] text-muted"><Loader2 size={16} className="animate-spin" /> Waiting for your opponent…</span>
+        <button type="button" onClick={onCancel} className="btn btn-ghost btn-sm">Cancel</button>
       </div>
     </div>
   );
 }
 
-export default function BattleArena({ user, onStart, onSignup = () => {}, testRequestKey = 0 }) {
+export default function BattlePage({ user, onStart, onSignup = () => {}, testRequestKey = 0, challengeRequestKey = 0 }) {
   const [code, setCode] = useState(codeFromUrl);
   const [token, setToken] = useState(() => (codeFromUrl() ? readTokens()[codeFromUrl()] || '' : ''));
   const [state, setState] = useState(null);
   const [name, setName] = useState(() => { try { return localStorage.getItem(NAME_KEY) || ''; } catch { return ''; } });
-  const [mode, setModeState] = useState(() => { try { return voiceSupported && localStorage.getItem(MODE_KEY) === 'voice' ? 'voice' : 'type'; } catch { return 'type'; } });
+  const [mode, setModeState] = useState(() => { try { return micSupported && localStorage.getItem(MODE_KEY) === 'voice' ? 'voice' : 'type'; } catch { return 'type'; } });
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -440,46 +480,61 @@ export default function BattleArena({ user, onStart, onSignup = () => {}, testRe
   const [battlesToday, setBattlesToday] = useState(0);
   const [board, setBoard] = useState(null);
   const [claim, setClaim] = useState(null);
+  const [stream, setStream] = useState(null);
+  const model = useSpeechModel();
   const clock = useServerClock();
-  const sectionRef = useRef(null);
+  const arenaRef = useRef(null);
   const claimed = useRef(new Set());
+  const streamRef = useRef(null);
 
   const playing = state?.status === 'playing';
   useTicker(Boolean(playing), 50);
 
+  const voiceReady = mode !== 'voice' || model.status === 'ready';
+
   useEffect(() => { try { localStorage.setItem(NAME_KEY, name); } catch { /* private mode */ } }, [name]);
   useEffect(() => { api.battleStats().then((data) => setBattlesToday(data.battlesToday || 0)).catch(() => {}); }, []);
-  const loadBoard = useCallback(() => { api.battleLeaderboard().then(setBoard).catch(() => {}); }, []);
+  const loadBoard = useCallback(() => { api.battleLeaderboard().then(setBoard).catch(() => setBoard({ entries: [] })); }, []);
   useEffect(() => { loadBoard(); }, [loadBoard, user]);
 
-  const scrollIntoView = useCallback(() => sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), []);
+  // A returning speaker already has the model cached, so get it ready straight away.
+  useEffect(() => { if (mode === 'voice' && speechModelWasLoaded()) loadSpeechModel(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Arriving from a shared link: bring the battle into view.
-  useEffect(() => {
-    if (!codeFromUrl()) return undefined;
-    const timer = setTimeout(scrollIntoView, 600);
-    return () => clearTimeout(timer);
-  }, [scrollIntoView]);
+  const holdStream = (next) => { streamRef.current = next; setStream(next); };
+  const dropStream = useCallback(() => { releaseMic(streamRef.current); streamRef.current = null; setStream(null); }, []);
+  useEffect(() => dropStream, [dropStream]);
+
+  const scrollToArena = useCallback(() => arenaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), []);
 
   const setMode = async (next) => {
     setNotice('');
     if (next === 'voice') {
-      // Ask for the microphone now, on the tap, so the rounds can listen without another prompt.
+      // Ask for the microphone on the tap, then fetch the speech model.
       try {
-        const stream = await navigator.mediaDevices?.getUserMedia?.({ audio: true });
-        stream?.getTracks().forEach((track) => track.stop());
+        if (!streamRef.current) holdStream(await requestMic());
       } catch {
         setNotice('The microphone is blocked, so you will type. Allow it in your browser settings to speak.');
         return;
       }
+      loadSpeechModel();
+    } else {
+      dropStream();
     }
     setModeState(next);
     try { localStorage.setItem(MODE_KEY, next); } catch { /* private mode */ }
   };
-  const voiceBlocked = useCallback(() => {
-    setModeState('type');
-    setNotice('The microphone stopped, so the rest of this battle is typed.');
-  }, []);
+
+  // Speaking needs both a microphone and a loaded model before anyone starts.
+  const readyToPlay = async () => {
+    if (mode !== 'voice') return true;
+    if (model.status !== 'ready') { setNotice('The speech model is still loading. The battle can start once it is ready.'); return false; }
+    if (streamRef.current) return true;
+    try { holdStream(await requestMic()); return true; } catch {
+      setModeState('type');
+      setNotice('The microphone is blocked, so this battle is typed.');
+      return false;
+    }
+  };
 
   const apply = useCallback((data, sentAt) => {
     if (data?.state) { clock.sync(data.state.now, sentAt); setState(data.state); }
@@ -520,6 +575,9 @@ export default function BattleArena({ user, onStart, onSignup = () => {}, testRe
     return () => { cancelled = true; clearTimeout(timer); };
   }, [code, token, apply]);
 
+  // The microphone stays open only while a battle is on.
+  useEffect(() => { if (state?.status === 'done') dropStream(); }, [state?.status, dropStream]);
+
   const claimScore = useCallback(async (id, claimToken, claimName) => {
     if (claimed.current.has(id)) return;
     claimed.current.add(id);
@@ -543,7 +601,6 @@ export default function BattleArena({ user, onStart, onSignup = () => {}, testRe
     saveToken(pending.id, pending.token);
     if (code !== pending.id) enter(pending.id, pending.token);
     claimScore(pending.id, pending.token, pending.name);
-    setTimeout(scrollIntoView, 500);
   }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Signed-in players get their finished score saved without a tap.
@@ -552,6 +609,7 @@ export default function BattleArena({ user, onStart, onSignup = () => {}, testRe
   }, [user, state, token, claimScore]);
 
   const create = async (solo) => {
+    if (!(await readyToPlay())) return;
     setBusy(true); setError('');
     const sentAt = Date.now();
     try {
@@ -562,14 +620,20 @@ export default function BattleArena({ user, onStart, onSignup = () => {}, testRe
     } finally { setBusy(false); }
   };
 
-  // The hero's "Test my reading speed" button starts a solo run here.
+  // The landing page's buttons ask for a solo test or a challenge here.
   useEffect(() => {
     if (!testRequestKey) return;
-    scrollIntoView();
-    if (!code || state?.status === 'done') create(true);
+    scrollToArena();
+    if ((!code || state?.status === 'done') && voiceReady) create(true);
   }, [testRequestKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!challengeRequestKey) return;
+    scrollToArena();
+    if ((!code || state?.status === 'done') && voiceReady) create(false);
+  }, [challengeRequestKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const join = async (joinCode = code) => {
+    if (!(await readyToPlay())) return;
     setBusy(true); setError('');
     const sentAt = Date.now();
     try {
@@ -580,13 +644,14 @@ export default function BattleArena({ user, onStart, onSignup = () => {}, testRe
     } finally { setBusy(false); }
   };
 
-  const submit = async (round, text) => {
+  const submit = async (round, text, how) => {
     setBusy(true);
     const sentAt = Date.now();
-    try { apply(await api.battleSubmit(code, token, round, text, mode), sentAt); } catch { /* the poll catches up */ } finally { setBusy(false); }
+    try { apply(await api.battleSubmit(code, token, round, text, how), sentAt); } catch { /* the poll catches up */ } finally { setBusy(false); }
   };
 
   const rematch = async () => {
+    if (!(await readyToPlay())) return;
     setBusy(true);
     try {
       const data = await api.battleRematch(code, token);
@@ -605,75 +670,60 @@ export default function BattleArena({ user, onStart, onSignup = () => {}, testRe
 
   const hostName = state?.players?.host?.name;
   const isPlayer = Boolean(state?.you);
+  const waitingForModel = mode === 'voice' && model.status !== 'ready';
+  const startLabel = (label) => (waitingForModel ? 'Waiting for the speech model' : label);
+
+  const setup = (nameId, placeholder) => (
+    <div className="grid sm:grid-cols-2 gap-4">
+      <div>
+        <label htmlFor={nameId} className="label">Your name</label>
+        <input id={nameId} value={name} onChange={(event) => setName(event.target.value.slice(0, 20))} placeholder={placeholder} autoComplete="nickname" className="field" />
+      </div>
+      <AnswerMode mode={mode} onChange={setMode} model={model} onRetry={loadSpeechModel} />
+    </div>
+  );
 
   let body;
   if (!code) {
     body = (
-      <div className="grid md:grid-cols-[1fr_1.1fr]">
-        <div className="px-4 sm:px-6 py-5 sm:py-6 border-b md:border-b-0 md:border-r border-white/[0.06]">
-          <div className="text-[11px] uppercase tracking-[0.16em] text-white/35">How it works</div>
-          <ol className="mt-3 space-y-2.5">
-            {[
-              ['01', 'Words flash one at a time', 'Five sentences, faster each round: 300 up to 800 WPM.'],
-              ['02', 'Type or say it back', 'You get 25 seconds. Accuracy scores most, speed adds a bonus.'],
-              ['03', 'See your real speed', 'Your score is the fastest round you recalled at least 80% of.']
-            ].map(([index, title, text]) => (
-              <li key={index} className="grid grid-cols-[2rem_1fr] gap-2">
-                <span className="font-mono text-[12px] text-pink-400 pt-0.5">{index}</span>
-                <span><span className="block text-[15px] text-white/85">{title}</span><span className="block text-[13px] text-white/45 leading-snug">{text}</span></span>
-              </li>
-            ))}
-          </ol>
+      <div className="px-4 sm:px-6 py-6 space-y-5">
+        {setup('battle-name', 'Optional')}
+        {notice && <p className="text-[13px] text-ink-2">{notice}</p>}
+        <div className="grid sm:grid-cols-2 gap-3">
+          <button type="button" onClick={() => create(true)} disabled={busy || waitingForModel} className="btn btn-primary btn-lg">{waitingForModel ? <Loader2 size={18} className="animate-spin" /> : <Gauge size={18} />} {startLabel('Test my reading speed')}</button>
+          <button type="button" onClick={() => create(false)} disabled={busy || waitingForModel} className="btn btn-secondary btn-lg"><Swords size={18} /> Challenge a friend</button>
         </div>
-        <div className="px-4 sm:px-6 py-5 sm:py-6 flex flex-col gap-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="battle-name" className="text-[11px] uppercase tracking-[0.16em] text-white/35">Your name</label>
-              <input id="battle-name" value={name} onChange={(event) => setName(event.target.value.slice(0, 20))} placeholder="Optional" autoComplete="nickname" className="mt-2 w-full rounded-xl border border-white/15 bg-black/40 px-4 py-2.5 text-base text-white placeholder:text-white/25 outline-none focus:border-amber-500/60" />
-            </div>
-            <ModeToggle mode={mode} onChange={setMode} />
-          </div>
-          {notice && <p className="text-[12px] text-pink-300">{notice}</p>}
-          <div className="grid gap-2">
-            <PrimaryButton onClick={() => create(true)} disabled={busy}><Gauge size={15} /> Test my reading speed</PrimaryButton>
-            <PrimaryButton tone="pink" onClick={() => create(false)} disabled={busy}><Swords size={15} /> Challenge a friend</PrimaryButton>
-          </div>
-          <p className="text-[12px] text-white/40">Free, about two minutes, no sign-up.{battlesToday >= 5 ? ` ${battlesToday} battles played today.` : ''}</p>
-          {error && <p className="text-[12px] text-pink-300">{error}</p>}
-        </div>
+        <p className="text-[13px] text-muted">Free, about two minutes, no sign-up.{battlesToday >= 5 ? ` ${battlesToday} battles played today.` : ''}</p>
+        {error && <p className="text-[13px] text-negative">{error}</p>}
       </div>
     );
   } else if (!state) {
     body = (
-      <div className="px-4 sm:px-6 py-8 text-center">
-        <p className="text-white/60 text-sm">{error || 'Loading…'}</p>
-        {error && <div className="mt-5"><PrimaryButton tone="pink" onClick={leave}>Start a new battle</PrimaryButton></div>}
+      <div className="px-4 sm:px-6 py-12 text-center">
+        <p className="text-[15px] text-muted">{error || 'Loading…'}</p>
+        {error && <button type="button" onClick={leave} className="mt-5 btn btn-primary">Start a new battle</button>}
       </div>
     );
   } else if (!isPlayer && state.status === 'waiting') {
     body = (
-      <div className="px-4 sm:px-6 py-5 sm:py-7">
-        <div className="text-[11px] uppercase tracking-[0.16em] text-pink-300/80">You've been challenged</div>
-        <h3 className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-[-0.03em] text-white">{hostName} wants a reading battle.</h3>
-        <p className="mt-1.5 text-[15px] text-white/55">Five sentences, flashed faster each round. Read it, type or say it back, beat {hostName}. About two minutes, no sign-up.</p>
-        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label htmlFor="battle-join-name" className="text-[11px] uppercase tracking-[0.16em] text-white/35">Your name</label>
-            <input id="battle-join-name" value={name} onChange={(event) => setName(event.target.value.slice(0, 20))} placeholder="Player 2" autoComplete="nickname" className="mt-2 w-full rounded-xl border border-white/15 bg-black/40 px-4 py-2.5 text-base text-white placeholder:text-white/25 outline-none focus:border-pink-400/60" />
-          </div>
-          <ModeToggle mode={mode} onChange={setMode} />
+      <div className="px-4 sm:px-6 py-6 sm:py-8 space-y-5">
+        <div>
+          <p className="eyebrow">You've been challenged</p>
+          <h3 className="mt-1 display text-[1.75rem] sm:text-[2rem]">{hostName} wants a reading battle.</h3>
+          <p className="mt-2 text-[15px] text-muted">Five sentences, flashed faster each round. Read it, type or say it back, beat {hostName}. About two minutes, no sign-up.</p>
         </div>
-        {notice && <p className="mt-2 text-[12px] text-pink-300">{notice}</p>}
-        <div className="mt-4"><PrimaryButton tone="pink" onClick={() => join()} disabled={busy}><Swords size={15} /> Accept challenge</PrimaryButton></div>
-        {error && <p className="mt-3 text-[13px] text-pink-300">{error}</p>}
+        {setup('battle-join-name', 'Player 2')}
+        {notice && <p className="text-[13px] text-ink-2">{notice}</p>}
+        <button type="button" onClick={() => join()} disabled={busy || waitingForModel} className="btn btn-primary btn-lg">{waitingForModel ? <Loader2 size={18} className="animate-spin" /> : <Swords size={18} />} {startLabel('Accept challenge')}</button>
+        {error && <p className="text-[13px] text-negative">{error}</p>}
       </div>
     );
   } else if (!isPlayer) {
     body = (
-      <div className="px-4 sm:px-6 py-8 text-center">
-        <h3 className="text-xl font-bold text-white">This battle already has two players.</h3>
-        <p className="mt-2 text-sm text-white/55">Start your own and send the link to a friend.</p>
-        <div className="mt-5"><PrimaryButton tone="pink" onClick={leave}>Start a new battle</PrimaryButton></div>
+      <div className="px-4 sm:px-6 py-12 text-center">
+        <h3 className="text-[20px] font-semibold text-ink">This battle already has two players.</h3>
+        <p className="mt-2 text-[15px] text-muted">Start your own and send the link to a friend.</p>
+        <button type="button" onClick={leave} className="mt-6 btn btn-primary">Start a new battle</button>
       </div>
     );
   } else if (state.status === 'waiting') {
@@ -682,8 +732,8 @@ export default function BattleArena({ user, onStart, onSignup = () => {}, testRe
     body = (
       <>
         <Scoreboard state={state} />
-        {notice && <p className="px-4 sm:px-6 pt-3 text-[12px] text-pink-300">{notice}</p>}
-        <RoundStage state={state} now={clock.now} onSubmit={submit} submitting={busy} mode={mode} onVoiceBlocked={voiceBlocked} />
+        {notice && <p className="px-4 sm:px-6 pt-3 text-[13px] text-ink-2">{notice}</p>}
+        <RoundStage state={state} now={clock.now} onSubmit={submit} submitting={busy} voice={mode === 'voice' && model.status === 'ready'} stream={stream} />
       </>
     );
   } else {
@@ -705,25 +755,31 @@ export default function BattleArena({ user, onStart, onSignup = () => {}, testRe
     );
   }
 
+  const arenaLabel = code ? `${state?.solo ? 'Speed test' : 'Battle'} ${code}` : 'Solo or 1v1 · 5 rounds';
+
   return (
-    <section ref={sectionRef} id="battle" className="order-[5] w-full px-4 md:px-6 py-8 md:py-12 border-t border-white/5 scroll-mt-20">
-      <div className="max-w-5xl mx-auto text-center">
-        <Kicker label="Speed test · 1v1 battle" center />
-        <h2 className="mt-2 text-3xl sm:text-4xl md:text-5xl font-bold tracking-[-0.04em] leading-[1.05] text-white">How fast do you <Highlight tone="pink">really</Highlight> read?</h2>
-        <p className="mt-2 text-[15px] md:text-base text-white/50">Find out in two minutes, then send one link and make a friend beat it.</p>
+    <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-10 sm:pt-14 pb-20">
+      <div className="max-w-2xl">
+        <p className="eyebrow">Reading battle</p>
+        <h1 className="mt-2 display text-[2.25rem] sm:text-[3rem]">How fast do you really read?</h1>
+        <p className="mt-3 lead text-[16px]">Find out in two minutes, then send one link and make a friend beat it.</p>
       </div>
-      <div className="max-w-3xl mx-auto mt-5 md:mt-7">
-        <Panel className="overflow-hidden">
-          <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-2.5 border-b border-white/[0.06]">
-            <div className="flex items-center gap-1.5" aria-hidden="true"><span className="w-2.5 h-2.5 rounded-full bg-amber-500/80" /><span className="w-2.5 h-2.5 rounded-full bg-teal-400/80" /><span className="w-2.5 h-2.5 rounded-full bg-pink-400/80" /></div>
-            <div className="flex items-center gap-2 font-mono text-[12px] text-white/40"><Zap size={12} className="text-pink-400" /> {code ? `${state?.solo ? 'test' : 'battle'} ${code}` : 'solo or 1v1 · 5 rounds'}</div>
-            {code && state?.status !== 'playing' ? <button type="button" onClick={leave} className="text-[12px] text-white/40 hover:text-white/70">Leave</button> : <span className="w-8" />}
+      <div className="mt-8 sm:mt-10 grid lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start">
+        <section ref={arenaRef} id="battle" aria-label="Battle" className="card overflow-hidden scroll-mt-20">
+          <div className="h-12 flex items-center justify-between gap-3 px-4 sm:px-6 border-b border-line">
+            <span className="text-[14px] font-medium text-ink truncate">{arenaLabel}</span>
+            {code && state?.status !== 'playing'
+              ? <button type="button" onClick={leave} className="btn btn-ghost btn-sm -mr-2">Leave</button>
+              : mode === 'voice' && <span className="chip"><Mic size={14} /> Speaking</span>}
           </div>
-          {body}
-          {error && code && state && <p className="px-4 sm:px-6 pb-4 text-[12px] text-white/40">{error}</p>}
-        </Panel>
-        <Leaderboard data={board} />
+          <div className="min-h-[340px]">{body}</div>
+          {error && code && state && <p className="px-4 sm:px-6 pb-4 text-[13px] text-muted">{error}</p>}
+        </section>
+        <aside className="grid gap-6 sm:grid-cols-2 lg:grid-cols-1">
+          <Leaderboard data={board} />
+          <HowItWorksCard />
+        </aside>
       </div>
-    </section>
+    </div>
   );
 }

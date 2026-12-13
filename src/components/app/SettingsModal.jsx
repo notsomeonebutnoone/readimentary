@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { X } from 'lucide-react';
+import { Check, X } from '../icons';
 
 export default function SettingsModal({
   showSettings,
@@ -21,46 +21,55 @@ export default function SettingsModal({
   if (!showSettings) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-50 flex items-center justify-center p-4 sm:p-6" onClick={() => setShowSettings(false)}>
-      <div role="dialog" aria-modal="true" aria-labelledby="settings-title" className="overlay-scroll animate-scale-in bg-[#0e0e0e] border border-white/10 w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl p-6 sm:p-8 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]" onClick={(e) => e.stopPropagation()}>
-        <div className="flex justify-between items-center mb-8">
-          <h3 id="settings-title" className="text-xl font-bold tracking-[0.2em] text-amber-500 uppercase">Reader settings</h3>
-          <button onClick={() => setShowSettings(false)} aria-label="Close settings" className="w-10 h-10 -mr-2 flex items-center justify-center rounded-full text-white/40 hover:text-white hover:bg-white/5 transition-colors">
-            <X size={20} />
-          </button>
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3 sm:p-6 animate-fade-in" onClick={() => setShowSettings(false)}>
+      <div role="dialog" aria-modal="true" aria-labelledby="settings-title" className="overlay-scroll animate-scale-in card floating bg-surface w-full max-w-sm max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-5 sm:p-6" onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-between items-center">
+          <h2 id="settings-title" className="text-[18px] font-semibold text-ink">Reader settings</h2>
+          <button type="button" onClick={() => setShowSettings(false)} aria-label="Close settings" className="btn btn-ghost btn-icon btn-sm -mr-2"><X size={18} /></button>
         </div>
-        <div className="space-y-6">
-          <div>
-            <label className="text-[11px] font-bold text-white/50 tracking-[0.2em] uppercase mb-4 block">Typography</label>
-            <div className="grid grid-cols-1 gap-3">
+
+        <div className="mt-6 space-y-6">
+          <fieldset>
+            <legend className="label">Typeface</legend>
+            <div className="grid gap-2">
               {fonts.map((f) => (
                 <button
                   key={f.value}
+                  type="button"
+                  aria-pressed={fontFamily === f.value}
                   onClick={() => setFontFamily(f.value)}
                   style={{ fontFamily: f.value }}
-                  className={`p-4 rounded-2xl border text-sm text-left transition-all ${
-                    fontFamily === f.value
-                      ? 'border-amber-500/30 bg-amber-500/10 text-amber-500 shadow-[0_0_12px_rgba(245,158,11,0.2)]'
-                      : 'border-white/10 text-white/50 hover:bg-white/5 hover:border-white/20'
-                  }`}
+                  className={`h-11 px-4 rounded-lg text-[15px] text-left flex items-center justify-between transition-colors ${fontFamily === f.value ? 'bg-raised text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]' : 'text-ink-2 hover:bg-raised'}`}
                 >
                   {f.name}
+                  {fontFamily === f.value && <Check size={16} />}
                 </button>
               ))}
             </div>
-          </div>
+          </fieldset>
+
           <div>
-            <label className="text-[11px] font-bold text-white/50 tracking-[0.2em] uppercase mb-4 block">Glyph Size</label>
-            <input type="range" min="32" max="120" value={fontSize} onChange={(e) => setFontSize(parseInt(e.target.value))} className="w-full accent-amber-500" />
-            <div className="text-right mt-2 text-xs text-white/40 font-mono">{fontSize}px</div>
+            <div className="flex items-baseline justify-between">
+              <label htmlFor="settings-size" className="label mb-0">Word size</label>
+              <span className="text-[13px] text-muted tabular">{fontSize}px</span>
+            </div>
+            <input id="settings-size" type="range" min="32" max="120" value={fontSize} onChange={(e) => setFontSize(parseInt(e.target.value, 10))} className="wpm-slider mt-2 w-full" />
           </div>
-          <div className="flex items-center justify-between p-5 bg-white/5 border border-white/10 rounded-2xl">
-            <span className="text-sm font-bold text-white tracking-[0.05em] uppercase">Focus Highlight</span>
+
+          <div className="flex items-center justify-between gap-4">
+            <span>
+              <span id="orp-label" className="block text-[15px] text-ink">Focus letter</span>
+              <span className="block mt-0.5 text-[13px] text-muted">Marks the letter your eye should rest on.</span>
+            </span>
             <button
+              type="button"
+              role="switch"
+              aria-checked={showORP}
+              aria-labelledby="orp-label"
               onClick={() => setShowORP(!showORP)}
-              className={`w-14 h-7 rounded-full transition-all relative ${showORP ? 'bg-amber-500 shadow-[0_0_12px_rgba(245,158,11,0.4)]' : 'bg-white/10'}`}
+              className={`w-11 h-6 shrink-0 rounded-full relative transition-colors ${showORP ? 'bg-accent' : 'bg-line-strong'}`}
             >
-              <div className={`absolute top-1 w-5 h-5 bg-white rounded-full transition-all ${showORP ? 'right-1' : 'left-1'}`} />
+              <span className={`absolute top-0.5 w-5 h-5 bg-ink rounded-full transition-[left] duration-200 ${showORP ? 'left-[22px]' : 'left-0.5'}`} />
             </button>
           </div>
         </div>

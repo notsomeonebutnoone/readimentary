@@ -1,5 +1,6 @@
 import React from 'react';
-import { ArrowRight, BookOpen, ChevronLeft, FileWarning } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, ChevronLeft, FileWarning } from '../components/icons';
+import AppBar from '../components/app/AppBar';
 
 const WaitingCharacter = ({ color, delay, accessory }) => (
   <div
@@ -55,7 +56,7 @@ const ChapterParsingScene = ({ currentBook }) => {
     : null;
 
   return (
-    <div className="chapter-wait-panel max-w-4xl mx-auto mb-8 rounded-3xl border border-teal-500/20 bg-gradient-to-br from-teal-500/[0.07] via-white/[0.025] to-amber-500/[0.04] overflow-hidden">
+    <div className="chapter-wait-panel card overflow-hidden">
       <style>{`
         @keyframes chapter-head-wait {
           0%, 16%, 72%, 100% { transform: translateY(0) rotate(0deg); }
@@ -88,7 +89,7 @@ const ChapterParsingScene = ({ currentBook }) => {
           0%, 100% { opacity: .65; }
           50% { opacity: 1; }
         }
-        .chapter-wait-character { width: 82px; filter: drop-shadow(0 12px 18px rgba(0,0,0,.45)); }
+        .chapter-wait-character { width: 72px; filter: drop-shadow(0 12px 18px rgba(0,0,0,.45)); }
         .chapter-wait-character svg { display: block; width: 100%; overflow: visible; }
         .chapter-wait-shadow { fill: #000; opacity: .52; animation: chapter-progress-glow 2.4s ease-in-out infinite; animation-delay: var(--wait-delay); }
         .chapter-wait-body { transform-box: fill-box; transform-origin: center bottom; animation: chapter-body-breathe 2.4s ease-in-out infinite; animation-delay: var(--wait-delay); }
@@ -101,37 +102,33 @@ const ChapterParsingScene = ({ currentBook }) => {
           .chapter-wait-panel * { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
         }
       `}</style>
-      <div className="grid md:grid-cols-[1fr_auto] gap-5 items-center px-6 md:px-8 pt-7 pb-6">
-        <div className="text-left">
-          <div className="flex items-center gap-2 text-[11px] tracking-[0.2em] uppercase font-bold text-teal-400 mb-3">
-            <span className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse" /> Chapter map in progress
-          </div>
-          <h3 className="text-xl md:text-2xl font-bold text-white">The reading crew is working ahead.</h3>
-          <p className="mt-2 text-xs leading-6 text-white/45">We’re extracting text and looking for chapter headings. You can start with the live document below while parsing continues.</p>
+      <div className="grid md:grid-cols-[1fr_auto] gap-5 items-center p-5 sm:p-6">
+        <div>
+          <p className="flex items-center gap-2 text-[13px] text-muted"><span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" /> Finding chapters</p>
+          <h2 className="mt-2 text-[18px] font-semibold text-ink">The reading crew is working ahead.</h2>
+          <p className="mt-1.5 text-[14px] leading-relaxed text-muted">We are pulling out the text and looking for chapter headings. You can start reading the parts that are ready below.</p>
         </div>
-        <div className="flex items-end justify-center gap-1.5 px-3" aria-label="Three characters waiting while the PDF is parsed">
+        <div className="flex items-end justify-center gap-1.5 px-3" aria-label="Three characters waiting while the PDF is read">
           <WaitingCharacter color="#fbbf24" delay={0} accessory="book" />
           <WaitingCharacter color="#2dd4bf" delay={0.35} accessory="scanner" />
           <WaitingCharacter color="#f472b6" delay={0.7} accessory="tablet" />
         </div>
       </div>
-      <div className="border-t border-white/[0.06] bg-black/20 px-6 md:px-8 py-4">
-        <div className="flex items-center justify-between gap-4 mb-2 text-[11px] font-mono uppercase tracking-[0.12em]">
-          <span className="text-white/40">Page {parsedPages.toLocaleString()} of {totalPages ? totalPages.toLocaleString() : '…'}</span>
-          <span className="text-teal-400">{progress === null ? 'Scanning' : `${Math.round(progress)}%`}</span>
+      <div className="border-t border-line px-5 sm:px-6 py-4">
+        <div className="flex items-center justify-between gap-4 mb-2 text-[13px] tabular">
+          <span className="text-muted">Page {parsedPages.toLocaleString()} of {totalPages ? totalPages.toLocaleString() : '…'}</span>
+          <span className="text-ink-2">{progress === null ? 'Scanning' : `${Math.round(progress)}%`}</span>
         </div>
         <div
-          className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden"
+          className="h-1 rounded-full bg-line overflow-hidden"
           role="progressbar"
-          aria-label="PDF parsing progress"
+          aria-label="PDF reading progress"
           aria-valuemin="0"
           aria-valuemax="100"
           aria-valuenow={progress === null ? undefined : Math.round(progress)}
           aria-valuetext={progress === null ? 'Scanning document pages' : undefined}
         >
-          {progress !== null && (
-            <div className="h-full rounded-full bg-gradient-to-r from-amber-500 via-teal-400 to-pink-400 transition-[width] duration-500 ease-out" style={{ width: `${progress}%` }} />
-          )}
+          {progress !== null && <div className="h-full rounded-full bg-ink-2 transition-[width] duration-500 ease-out" style={{ width: `${progress}%` }} />}
         </div>
       </div>
     </div>
@@ -155,97 +152,66 @@ export default function ChaptersScreen({ currentBook, chapterProgressMap, startC
     wordCount: currentBook.words?.length || 0
   });
 
+  const wordCount = (currentBook.words?.length || 0).toLocaleString();
+
   return (
-    <div className="min-h-screen bg-[#050505]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-20">
-        <button
-          onClick={() => navigateTo('library')}
-          className="mb-8 sm:mb-12 text-white/50 hover:text-white flex items-center gap-2 font-bold tracking-[0.2em] text-xs uppercase transition-all hover:translate-x-[-2px]"
-        >
-          <ChevronLeft size={16} /> Back to library
-        </button>
+    <div className="min-h-screen bg-canvas">
+      <AppBar onHome={() => navigateTo('home')}>
+        <button type="button" onClick={() => navigateTo('library')} className="btn btn-ghost btn-sm"><ChevronLeft size={16} /> Library</button>
+      </AppBar>
 
-        <div className="mb-10 sm:mb-16 text-center pt-2 sm:pt-8">
-          <h2 className="text-2xl sm:text-4xl font-bold tracking-[-0.02em] leading-tight text-white mb-5 max-w-3xl mx-auto break-words">{currentBook.title}</h2>
-          <div className="w-24 h-[1px] bg-amber-500 mx-auto mb-6" />
-          <p className="text-white/40 text-[11px] tracking-[0.3em] uppercase">
-            {isProcessing ? 'Finding chapters' : hasDetectedChapters ? 'Select chapter' : 'Document ready'}
-          </p>
-          <div className="mt-6 inline-flex items-center gap-3 rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 text-[11px] tracking-[0.14em] uppercase text-white/45">
-            <span className={`w-1.5 h-1.5 rounded-full ${currentBook.status === 'processing' ? 'bg-teal-400 animate-pulse' : 'bg-amber-500'}`} />
-            {currentBook.status === 'processing'
-              ? `Parsing page ${currentBook.parsedPages || 1} of ${currentBook.totalPages || '…'} · ${(currentBook.words?.length || 0).toLocaleString()} words ready`
-              : `${(currentBook.words?.length || 0).toLocaleString()} words · ${currentBook.totalPages || currentBook.parsedPages || '—'} pages ready`}
-          </div>
-        </div>
+      <main className="mx-auto max-w-3xl px-4 sm:px-6 pt-10 sm:pt-14 pb-20">
+        <p className="eyebrow">{isProcessing ? 'Finding chapters' : hasDetectedChapters ? `${chapters.length} chapters` : 'Ready to read'}</p>
+        <h1 className="mt-1 display text-[1.75rem] sm:text-[2.25rem] break-words">{currentBook.title}</h1>
+        <p className="mt-2 text-[14px] text-muted tabular">
+          {isProcessing
+            ? `Reading page ${currentBook.parsedPages || 1} of ${currentBook.totalPages || '…'} · ${wordCount} words ready`
+            : `${wordCount} words · ${currentBook.totalPages || currentBook.parsedPages || '—'} pages`}
+        </p>
 
-        {isProcessing && <ChapterParsingScene currentBook={currentBook} />}
+        {isProcessing && <div className="mt-8"><ChapterParsingScene currentBook={currentBook} /></div>}
 
         {!isProcessing && !hasDetectedChapters ? (
-          <div className="max-w-3xl mx-auto rounded-3xl border border-amber-500/20 bg-gradient-to-br from-amber-500/[0.08] via-white/[0.025] to-transparent p-7 md:p-10">
-            <div className="flex flex-col sm:flex-row gap-6 sm:items-start">
-              <div className="w-12 h-12 shrink-0 rounded-2xl border border-amber-500/25 bg-amber-500/10 flex items-center justify-center">
-                <FileWarning size={22} className="text-amber-500" />
-              </div>
+          <div className="mt-8 card p-5 sm:p-6">
+            <div className="flex flex-col sm:flex-row gap-5 sm:items-start">
+              <span className="w-11 h-11 shrink-0 rounded-lg bg-raised flex items-center justify-center text-ink-2"><FileWarning size={20} /></span>
               <div className="flex-1">
-                <span className="text-[11px] font-bold tracking-[0.2em] uppercase text-amber-500/80">Chapter detection unavailable</span>
-                <h3 className="text-xl md:text-2xl font-bold text-white mt-3">We couldn’t identify chapter headings in this PDF.</h3>
-                <p className="text-sm leading-7 text-white/50 mt-3 max-w-2xl">The document was imported successfully. This can happen with scanned files, image-based pages, or headings that are not encoded as recognizable text. You can still read the complete document from the beginning.</p>
-                <button type="button" onClick={readFullDocument} disabled={!currentBook.words?.length} className="mt-7 inline-flex items-center gap-3 border border-amber-500/30 bg-amber-500/10 px-6 py-4 text-xs font-bold tracking-[0.16em] uppercase text-amber-500 hover:bg-amber-500/15 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-                  <BookOpen size={16} /> Read full document <ArrowRight size={14} />
+                <h2 className="text-[18px] font-semibold text-ink">No chapter headings found in this PDF.</h2>
+                <p className="mt-2 text-[14px] leading-relaxed text-muted">The import worked. Scanned pages, image-only pages and headings that are not stored as text can hide chapters. You can still read the whole document from the start.</p>
+                <button type="button" onClick={readFullDocument} disabled={!currentBook.words?.length} className="mt-5 btn btn-primary">
+                  <BookOpen size={18} /> Read the whole document <ArrowRight size={18} />
                 </button>
               </div>
             </div>
           </div>
         ) : (
-        <div className="space-y-4">
-          {chapters.map((ch, idx) => {
-            const chapterProgress = chapterProgressMap[ch.id] || 0;
-            const isCompleted = chapterProgress >= 100;
-
-            return (
-              <div
-                key={ch.id}
-                className={`group bg-white/5 backdrop-blur-xl border rounded-2xl overflow-hidden transition-all duration-300 p-4 sm:p-6 hover:bg-white/10 ${
-                  isCompleted ? 'border-white/5 opacity-75' : 'border-white/10 hover:border-amber-500/30'
-                }`}
-              >
-                <div className="flex items-center gap-6 mb-4">
-                  <button type="button" onClick={() => startChapter(ch)} aria-label={`Read ${ch.title}`} className="flex-1 cursor-pointer flex items-center gap-4 sm:gap-6 min-w-0 text-left">
-                    <span className="text-white/30 font-black font-mono tabular text-lg sm:text-xl transition-colors group-hover:text-amber-500/60 flex-shrink-0">
-                      {(idx + 1).toString().padStart(2, '0')}
+          <ol className="mt-8 card overflow-hidden">
+            {chapters.map((ch, idx) => {
+              const chapterProgress = chapterProgressMap[ch.id] || 0;
+              const isCompleted = chapterProgress >= 100;
+              return (
+                <li key={ch.id} className="border-b border-line last:border-b-0">
+                  <button type="button" onClick={() => startChapter(ch)} aria-label={`Read ${ch.title}`} className="group w-full text-left px-4 sm:px-5 py-4 flex items-center gap-4 hover:bg-raised transition-colors">
+                    <span className="w-7 shrink-0 text-[13px] text-faint tabular">{(idx + 1).toString().padStart(2, '0')}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className={`block truncate text-[15px] ${isCompleted ? 'text-muted' : 'text-ink'}`} title={ch.title}>{ch.title}</span>
+                      {chapterProgress > 0 && !isCompleted && (
+                        <span className="mt-2 flex items-center gap-3">
+                          <span className="flex-1 max-w-xs h-1 rounded-full bg-line overflow-hidden"><span className="block h-full rounded-full bg-ink-2" style={{ width: `${chapterProgress}%` }} /></span>
+                          <span className="text-[12px] text-muted tabular">{Math.round(chapterProgress)}%</span>
+                        </span>
+                      )}
                     </span>
-                    <span
-                      className="font-semibold text-base sm:text-lg group-hover:text-amber-400 transition-colors truncate min-w-0 max-w-xl text-white"
-                      title={ch.title}
-                    >
-                      {ch.title}
-                    </span>
-                    {isCompleted && <span className="text-amber-500/60 text-xs font-bold flex-shrink-0 ml-2" aria-label="Finished">✓</span>}
+                    {isCompleted
+                      ? <span className="chip chip-positive shrink-0"><Check size={14} /> Read</span>
+                      : <ArrowRight size={18} className="shrink-0 text-faint group-hover:text-ink transition-colors" />}
                   </button>
-                </div>
-
-                <div className="flex items-center gap-3 pl-0 sm:pl-8">
-                  <div className="flex-1 h-1 bg-white/5 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all duration-300 ease-out ${
-                        isCompleted ? 'bg-amber-500/30' : chapterProgress > 0 ? 'bg-amber-500/60' : 'bg-transparent'
-                      }`}
-                      style={{ width: `${Math.max(chapterProgress, 0)}%` }}
-                    />
-                  </div>
-                  {chapterProgress > 0 && (
-                    <span className="text-[11px] text-white/30 font-mono tabular-nums flex-shrink-0 min-w-[2.5rem] text-right tracking-wider">
-                      {Math.round(chapterProgress)}%
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                </li>
+              );
+            })}
+          </ol>
         )}
-      </div>
+      </main>
     </div>
   );
 }

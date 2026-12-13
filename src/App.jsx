@@ -25,7 +25,8 @@ import {
 } from './lib/appStorage';
 
 export default function App() {
-  const [screen, setScreen] = useState('home');
+  // A shared battle link, old or new, opens the battle page.
+  const [screen, setScreen] = useState(() => (typeof window !== 'undefined' && (window.location.pathname.startsWith('/battle') || new URLSearchParams(window.location.search).has('battle')) ? 'battle' : 'home'));
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [library, setLibrary] = useState([]);
   const [currentBook, setCurrentBook] = useState(null);
@@ -87,13 +88,19 @@ export default function App() {
     statsBufferRef.current = { ms: 0, words: 0 };
   };
 
+  const pathFor = (nextScreen) => {
+    if (nextScreen !== 'battle') return '/';
+    const battle = new URLSearchParams(window.location.search).get('battle');
+    return `/battle${battle ? `?battle=${encodeURIComponent(battle)}` : ''}`;
+  };
+
   const navigateTo = (nextScreen, { replace = false } = {}) => {
     setScreen(nextScreen);
     const state = { screen: nextScreen };
     if (replace) {
-      window.history.replaceState(state, '', window.location.pathname);
+      window.history.replaceState(state, '', pathFor(nextScreen));
     } else {
-      window.history.pushState(state, '', window.location.pathname);
+      window.history.pushState(state, '', pathFor(nextScreen));
     }
   };
 
@@ -109,8 +116,9 @@ export default function App() {
 
   useEffect(() => {
     // Keep a shared reading-battle link in the address bar so a refresh rejoins it.
-    const battle = new URLSearchParams(window.location.search).get('battle');
-    window.history.replaceState({ screen: 'home' }, '', `${window.location.pathname}${battle ? `?battle=${encodeURIComponent(battle)}` : ''}`);
+    // Old links (/?battle=CODE) move to the battle page's own address.
+    const onBattle = window.location.pathname.startsWith('/battle') || new URLSearchParams(window.location.search).has('battle');
+    window.history.replaceState({ screen: onBattle ? 'battle' : 'home' }, '', onBattle ? pathFor('battle') : '/');
   }, []);
 
   const openUpgrade = (reason = '') => setUpgradeState({ open: true, reason });
@@ -137,7 +145,7 @@ export default function App() {
     const checkoutResult = params.get('checkout');
     const paymentId = params.get('payment_id');
     const authResult = params.get('auth');
-    if (params.has('checkout') || params.has('auth')) window.history.replaceState({ screen: 'home' }, '', window.location.pathname);
+    if (params.has('checkout') || params.has('auth')) window.history.replaceState({ screen: 'home' }, '', '/');
     if (authResult === 'error') { setAuthError('Google sign-in did not complete. Please try again.'); setLoginRequestKey((key) => key + 1); }
 
     api.providers().then(({ providers }) => { if (!cancelled) setAuthProviders(providers); }).catch(() => {});
@@ -154,7 +162,8 @@ export default function App() {
           loadWorkspaceFor(serverUser);
           if (authResult === 'success') {
             if (takePendingUpgrade() && !serverUser.isPaid) { openUpgrade(); return; }
-            if (!hasPendingClaim()) navigateTo('library');
+            if (hasPendingClaim()) navigateTo('battle', { replace: true });
+            else navigateTo('library');
             return;
           }
           if (checkoutResult === 'success') {
@@ -182,7 +191,7 @@ export default function App() {
     const onPopState = (event) => {
       const nextScreen = event.state?.screen;
       if (!nextScreen) return;
-      if (nextScreen !== 'home' && !user) {
+      if (nextScreen !== 'home' && nextScreen !== 'battle' && !user) {
         setScreen('home');
         setLoginRequestKey((key) => key + 1);
         return;
@@ -197,6 +206,10 @@ export default function App() {
 
   useEffect(() => {
     const defaultTitle = 'Readimentary';
+    if (screen === 'battle') {
+      document.title = 'Readimentary | Reading battle';
+      return;
+    }
     if (screen === 'home') {
       document.title = 'Readimentary | Landing';
       return;
@@ -418,12 +431,12 @@ export default function App() {
   const renderWord = () => {
     const word = words[currentIndex];
     if (!word) return null;
-    if (!showORP) return <span className="transition-opacity duration-0 text-white">{word.text}</span>;
+    if (!showORP) return <span className="transition-opacity duration-0 text-ink">{word.text}</span>;
     return (
       <div className="flex justify-center items-center w-full transition-opacity duration-0">
-        <span className="text-right flex-1 opacity-40 transition-opacity duration-0 text-white">{word.text.slice(0, word.orp)}</span>
-        <span className="text-amber-500 font-bold px-[1px] orp-highlight">{word.text[word.orp]}</span>
-        <span className="text-left flex-1 opacity-40 transition-opacity duration-0 text-white">{word.text.slice(word.orp + 1)}</span>
+        <span className="text-right flex-1 opacity-40 transition-opacity duration-0 text-ink">{word.text.slice(0, word.orp)}</span>
+        <span className="text-accent font-bold px-[1px] orp-highlight">{word.text[word.orp]}</span>
+        <span className="text-left flex-1 opacity-40 transition-opacity duration-0 text-ink">{word.text.slice(word.orp + 1)}</span>
       </div>
     );
   };
@@ -545,14 +558,14 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#050505] text-white font-sans selection:bg-amber-500/30 flex flex-col relative">
-      {screen === 'home' && (
+    <div className="min-h-screen bg-canvas text-ink font-sans selection:bg-accent/30 flex flex-col relative">
+      {(screen === 'home' || screen === 'battle') && (
         <div
           id="landing-scroll-container"
           className={`fixed inset-0 z-[100] overflow-y-auto transition-opacity duration-400 ${isTransitioning ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
           style={{ pointerEvents: isTransitioning ? 'none' : 'auto' }}
         >
-          <Landing onEnter={handleEnterLibrary} onEmailAuth={handleEmailAuth} onUpgrade={() => openUpgrade()} authProviders={authProviders} user={user} authError={authError} loginRequestKey={loginRequestKey} />
+          <Landing page={screen} onNavigate={(page) => navigateTo(page)} onEnter={handleEnterLibrary} onEmailAuth={handleEmailAuth} onUpgrade={() => openUpgrade()} authProviders={authProviders} user={user} authError={authError} loginRequestKey={loginRequestKey} />
         </div>
       )}
 
@@ -563,6 +576,7 @@ export default function App() {
           fileInputRef={fileInputRef}
           onUploadClick={() => user ? fileInputRef.current?.click() : handleEnterLibrary()}
           onDashboardClick={() => navigateTo('dashboard')}
+          onBattleClick={() => navigateTo('battle')}
           onHomeClick={handleGoHome}
           onFileUpload={handleFileUpload}
           library={library}
@@ -601,7 +615,7 @@ export default function App() {
 
       <UpgradeModal open={upgradeState.open} reason={upgradeState.reason} user={user} onClose={() => setUpgradeState({ open: false, reason: '' })} />
       {notice && (
-        <div role="status" className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[260] rounded-xl border border-teal-500/30 bg-zinc-900/95 px-5 py-3 text-xs text-teal-200 shadow-2xl">{notice}</div>
+        <div role="status" className="floating bg-raised rounded-xl fixed bottom-6 left-1/2 -translate-x-1/2 z-[260] w-[min(92vw,26rem)] px-4 py-3 text-[14px] text-ink animate-fade-in">{notice}</div>
       )}
 
       <SettingsModal
@@ -616,49 +630,6 @@ export default function App() {
         setShowORP={setShowORP}
       />
 
-      <style>{`
-        ::-webkit-scrollbar { width: 4px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #222; border-radius: 10px; }
-        ::-webkit-scrollbar-thumb:hover { background: #444; }
-        .wpm-slider {
-          -webkit-appearance: none;
-          appearance: none;
-          background: transparent;
-          width: 100%;
-          height: 6px;
-          cursor: pointer;
-        }
-        .wpm-slider::-webkit-slider-runnable-track { width: 100%; height: 2px; background: #1a1a1a; border-radius: 1px; }
-        .wpm-slider::-moz-range-track { width: 100%; height: 2px; background: #1a1a1a; border-radius: 1px; }
-        .wpm-slider::-webkit-slider-thumb {
-          -webkit-appearance: none;
-          appearance: none;
-          height: 14px;
-          width: 14px;
-          border-radius: 50%;
-          background: #ffffff;
-          cursor: pointer;
-          margin-top: -6px;
-          border: 1px solid rgba(245, 158, 11, 0.3);
-          box-shadow: 0 0 8px rgba(245, 158, 11, 0.4), 0 0 4px rgba(255, 255, 255, 0.2);
-          transition: transform 0.15s ease-out, box-shadow 0.15s ease-out;
-        }
-        .wpm-slider::-moz-range-thumb {
-          height: 14px;
-          width: 14px;
-          border-radius: 50%;
-          background: #ffffff;
-          cursor: pointer;
-          border: 1px solid rgba(245, 158, 11, 0.3);
-          box-shadow: 0 0 8px rgba(245, 158, 11, 0.4), 0 0 4px rgba(255, 255, 255, 0.2);
-          transition: transform 0.15s ease-out, box-shadow 0.15s ease-out;
-        }
-        .wpm-slider:active::-webkit-slider-thumb { transform: scale(1.15); box-shadow: 0 0 12px rgba(245, 158, 11, 0.6), 0 0 6px rgba(255, 255, 255, 0.3); }
-        .wpm-slider:active::-moz-range-thumb { transform: scale(1.15); box-shadow: 0 0 12px rgba(245, 158, 11, 0.6), 0 0 6px rgba(255, 255, 255, 0.3); }
-        .wpm-slider:hover::-webkit-slider-thumb { box-shadow: 0 0 10px rgba(245, 158, 11, 0.5), 0 0 5px rgba(255, 255, 255, 0.25); }
-        .wpm-slider:hover::-moz-range-thumb { box-shadow: 0 0 10px rgba(245, 158, 11, 0.5), 0 0 5px rgba(255, 255, 255, 0.25); }
-      `}</style>
     </div>
   );
 }
