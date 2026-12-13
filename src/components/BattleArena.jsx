@@ -609,6 +609,7 @@ export default function BattlePage({ user, onStart, onSignup = () => {}, testReq
   }, [user, state, token, claimScore]);
 
   const create = async (solo) => {
+    setNotice('');
     if (!(await readyToPlay())) return;
     setBusy(true); setError('');
     const sentAt = Date.now();
@@ -633,6 +634,7 @@ export default function BattlePage({ user, onStart, onSignup = () => {}, testReq
   }, [challengeRequestKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const join = async (joinCode = code) => {
+    setNotice('');
     if (!(await readyToPlay())) return;
     setBusy(true); setError('');
     const sentAt = Date.now();
