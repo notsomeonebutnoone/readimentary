@@ -26,22 +26,20 @@ async function sha256(blob) {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-// Downloads one file. Resumes with a Range request after a drop, and treats 20 seconds
-// without a byte as a drop. Gives up after six tries in a row that bring nothing new.
+// Downloads one piece in full. Treats 20 seconds without a byte as a drop, and gives up
+// after six tries in a row that fail. Big files come as 2 MB parts, so a drop only
+// costs the part in flight, with no Range requests for a CDN or proxy to mishandle.
 async function download(url, size, onBytes) {
-  let parts = [];
-  let got = 0;
-  let failed = 0;
-  while (got < size) {
+  for (let attempt = 1; ; attempt += 1) {
     const controller = new AbortController();
     let timer = null;
     const arm = () => { clearTimeout(timer); timer = setTimeout(() => controller.abort(), STALL_MS); };
-    const before = got;
+    const parts = [];
+    let got = 0;
     try {
       arm();
-      const response = await fetch(url, { headers: got ? { Range: `bytes=${got}-` } : {}, signal: controller.signal });
-      if (got && response.status === 200) { onBytes(-got); parts = []; got = 0; } // the server sent the whole file again
-      else if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const response = await fetch(url, { signal: controller.signal });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const reader = response.body.getReader();
       for (;;) {
         const { done, value } = await reader.read();
@@ -50,20 +48,19 @@ async function download(url, size, onBytes) {
         got += value.length;
         onBytes(value.length);
         arm();
-        if (simulateDrop && got > 3e6) { simulateDrop = false; controller.abort(); }
+        if (simulateDrop && got > 1e6) { simulateDrop = false; controller.abort(); }
       }
       clearTimeout(timer);
-      if (got > size) { onBytes(-got); parts = []; got = 0; throw new Error('size mismatch'); }
-      if (got < size) throw new Error('connection closed early');
+      if (got !== size) throw new Error(`got ${got} of ${size} bytes`);
+      return new Blob(parts);
     } catch (error) {
       clearTimeout(timer);
-      failed = got > before ? 1 : failed + 1;
-      if (failed >= MAX_FAILED_TRIES) throw new Error(`Download of ${url.split('/').pop()} failed: ${error?.name === 'AbortError' ? 'no data for 20 seconds' : error?.message || error}`);
+      onBytes(-got);
+      if (attempt >= MAX_FAILED_TRIES) throw new Error(`Download of ${url.split('/').pop()} failed: ${error?.name === 'AbortError' ? 'no data for 20 seconds' : error?.message || error}`);
       self.postMessage({ type: 'retrying' });
-      await sleep(Math.min(8000, 1000 * 2 ** (failed - 1)));
+      await sleep(Math.min(8000, 1000 * 2 ** (attempt - 1)));
     }
   }
-  return new Blob(parts);
 }
 
 async function fetchLocalFiles(manifest) {
@@ -77,36 +74,54 @@ async function fetchLocalFiles(manifest) {
     lastPost = now;
     self.postMessage({ type: 'progress', loaded, total });
   };
+  const onBytes = (bytes) => { loaded += bytes; report(); };
   report(true);
-  const blobs = new Map();
-  const queue = [...manifest.files].sort((a, b) => b.size - a.size);
 
-  const fetchOne = async (file) => {
+  const fromCache = async (url, size) => {
+    if (!cache) return null;
+    const hit = await cache.match(url).catch(() => undefined);
+    const blob = hit ? await hit.blob().catch(() => null) : null;
+    return blob && blob.size === size ? blob : null;
+  };
+  const toCache = (url, blob) => (cache ? cache.put(url, new Response(blob, { headers: { 'Content-Length': String(blob.size) } })).catch(() => {}) : Promise.resolve());
+
+  // Every whole file and every part is one piece of work. Finished pieces are cached, so a
+  // later try skips them. Three at a time keeps a slow connection busy without crowding it.
+  const blobs = new Map();
+  const pieces = [];
+  for (const file of manifest.files) {
     const url = LOCAL_BASE + file.path;
-    const hit = cache && await cache.match(url).catch(() => undefined);
-    if (hit) {
-      const blob = await hit.blob().catch(() => null);
-      if (blob && blob.size === file.size) {
-        blobs.set(url, blob);
-        loaded += file.size;
-        report();
-        return;
-      }
+    const whole = await fromCache(url, file.size);
+    if (whole) { blobs.set(url, whole); loaded += file.size; continue; }
+    for (const part of file.parts || [{ path: file.path, size: file.size }]) pieces.push({ url: LOCAL_BASE + part.path, size: part.size, file });
+  }
+  report(true);
+  const done = new Map();
+  const work = async (piece) => {
+    let blob = await fromCache(piece.url, piece.size);
+    if (blob) onBytes(piece.size);
+    else {
+      blob = await download(piece.url, piece.size, onBytes);
+      if (piece.file.parts) await toCache(piece.url, blob);
     }
-    const onBytes = (bytes) => { loaded += bytes; report(); };
-    let blob = await download(url, file.size, onBytes);
+    done.set(piece.url, blob);
+  };
+  const queue = [...pieces];
+  const lane = async () => { while (queue.length) await work(queue.shift()); };
+  await Promise.all([lane(), lane(), lane()]);
+
+  for (const file of manifest.files) {
+    const url = LOCAL_BASE + file.path;
+    if (blobs.has(url)) continue;
+    const blob = file.parts ? new Blob(file.parts.map((part) => done.get(LOCAL_BASE + part.path))) : done.get(url);
     if (await sha256(blob) !== file.sha256) {
-      loaded -= blob.size;
-      blob = await download(url, file.size, onBytes);
-      if (await sha256(blob) !== file.sha256) throw new Error(`${file.path} arrived damaged`);
+      if (cache) await Promise.all((file.parts || []).map((part) => cache.delete(LOCAL_BASE + part.path).catch(() => {})));
+      throw new Error(`${file.path.split('/').pop()} arrived damaged, try again`);
     }
     blobs.set(url, blob);
-    if (cache) await cache.put(url, new Response(blob, { headers: { 'Content-Length': String(blob.size) } })).catch(() => {});
-  };
-
-  // Two files at a time: steady on slow connections, and the big ones start first.
-  const lane = async () => { while (queue.length) await fetchOne(queue.shift()); };
-  await Promise.all([lane(), lane()]);
+    await toCache(url, blob);
+    if (cache) await Promise.all((file.parts || []).map((part) => cache.delete(LOCAL_BASE + part.path).catch(() => {})));
+  }
   report(true);
   return { blobs, cache };
 }

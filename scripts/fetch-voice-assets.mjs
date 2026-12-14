@@ -4,11 +4,13 @@
 // If anything fails, the build still succeeds and the app falls back to the CDNs.
 
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile, stat, copyFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, stat, copyFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const VERSION = 'v1';
+// Big files are also split into 2 MB parts so a dropped connection only costs the part in flight.
+const PART_SIZE = 2 * 1024 * 1024;
 const LIB = '@huggingface/transformers@3.8.1';
 const MODEL = 'Xenova/whisper-tiny.en';
 const MODEL_REVISION = '79fb389fc764e7c395bd330e9531d9d32ada7049';
@@ -63,14 +65,20 @@ async function main() {
     await mkdir(path.dirname(target), { recursive: true });
     await copyFile(cached, target);
     const body = await readFile(target);
-    if (source.prefetch) {
-      manifest.files.push({
-        path: source.out,
-        size: body.length,
-        sha256: createHash('sha256').update(body).digest('hex'),
-        ...(source.model ? { model: source.model } : {})
-      });
+    if (!source.prefetch) continue;
+    const entry = { path: source.out, size: body.length, sha256: createHash('sha256').update(body).digest('hex') };
+    if (body.length > PART_SIZE * 2) {
+      entry.parts = [];
+      for (let offset = 0, index = 0; offset < body.length; offset += PART_SIZE, index += 1) {
+        const part = body.subarray(offset, offset + PART_SIZE);
+        const partPath = `${source.out}.part${index}`;
+        await writeFile(path.join(outDir, partPath), part);
+        entry.parts.push({ path: partPath, size: part.length });
+      }
+      // The browser only fetches the parts. The engine file stays whole as a fallback for ONNX Runtime.
+      if (!source.out.endsWith('.wasm')) await rm(target);
     }
+    manifest.files.push(entry);
   }
   await writeFile(path.join(outDir, 'manifest.json'), JSON.stringify(manifest, null, 2));
   const total = manifest.files.reduce((sum, file) => sum + file.size, 0);
