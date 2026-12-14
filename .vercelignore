@@ -1,4 +1,5 @@
 requirements.txt
 electron/
-scripts/
+scripts/*
+!scripts/fetch-voice-assets.mjs
 readimentary/
