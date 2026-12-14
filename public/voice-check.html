@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Voice model check</title>
+<style>body{font:14px system-ui;background:#111;color:#eee;padding:20px}pre{white-space:pre-wrap}</style></head>
+<body><h1>Voice model check</h1><p id="ua"></p><button id="go">Load model</button><pre id="log"></pre>
+<script type="module">
+const log = (m) => { document.getElementById('log').textContent += m + '\n'; };
+document.getElementById('ua').textContent = navigator.userAgent + ' | isolated=' + self.crossOriginIsolated;
+const code = `
+const LIB_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
+self.onmessage = async () => {
+  try {
+    const { pipeline, env } = await import(LIB_URL);
+    env.allowLocalModels = false;
+    self.postMessage('lib loaded; wasmPaths=' + JSON.stringify(env.backends.onnx.wasm.wasmPaths) + ' threads=' + env.backends.onnx.wasm.numThreads);
+    const seen = {};
+    const t0 = performance.now();
+    const asr = await pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny.en', { dtype: 'q8', device: 'wasm', progress_callback: (e) => {
+      if (e.status === 'progress') { const p = Math.floor(e.progress/25); if (seen[e.file] === p) return; seen[e.file] = p; }
+      self.postMessage(((performance.now()-t0)/1000).toFixed(1) + 's ' + JSON.stringify(e));
+    }});
+    self.postMessage('pipeline ready ' + ((performance.now()-t0)/1000).toFixed(1) + 's');
+    const out = await asr(new Float32Array(16000));
+    self.postMessage('warm ok: ' + JSON.stringify(out) + ' ' + ((performance.now()-t0)/1000).toFixed(1) + 's');
+  } catch (e) { self.postMessage('ERROR: ' + (e && (e.stack || e.message) || e)); }
+};`;
+document.getElementById('go').onclick = () => {
+  const w = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })), { type: 'module' });
+  w.onmessage = (e) => log(e.data);
+  w.onerror = (e) => log('WORKER ONERROR: ' + (e.message || e));
+  w.postMessage('go'); log('started');
+};
+</script></body></html>
