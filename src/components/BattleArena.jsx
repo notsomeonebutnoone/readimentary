@@ -37,7 +37,7 @@ const setUrlCode = (code) => {
   window.history.replaceState(window.history.state, '', `/battle${url.search}`);
 };
 const battleLink = (code) => `${window.location.origin}/battle?battle=${code}`;
-const megabytes = (bytes) => (bytes / 1048576).toFixed(1);
+const megabytes = (bytes) => (bytes / 1e6).toFixed(1);
 
 function useServerClock() {
   const offset = useRef(0);
@@ -349,7 +349,8 @@ function SpeechModelStatus({ model, onRetry, onType }) {
   if (model.status === 'error') {
     return (
       <div className="mt-3 card-inset p-3">
-        <p className="text-[13px] text-ink-2">The speech model did not load. Check your connection and try again, or type your answers.</p>
+        <p className="text-[13px] text-ink-2">The speech model did not finish loading. Try again to pick up where it stopped, or type your answers.</p>
+        {model.error && <p className="mt-1 text-[12px] text-faint break-words">Details: {model.error}</p>}
         <div className="mt-3 flex gap-2">
           <button type="button" onClick={onRetry} className="btn btn-secondary btn-sm"><RotateCcw size={16} /> Try again</button>
           <button type="button" onClick={onType} className="btn btn-ghost btn-sm">Type instead</button>
@@ -360,8 +361,9 @@ function SpeechModelStatus({ model, onRetry, onType }) {
   const downloading = model.status === 'downloading' && model.total > 0;
   const share = downloading ? Math.min(1, model.loaded / model.total) : 0;
   const label = model.status === 'warming' ? 'Starting the speech engine…'
-    : downloading ? `Downloading speech model · ${megabytes(model.loaded)} of ${megabytes(model.total)} MB`
-      : 'Getting the speech model…';
+    : downloading && model.retrying ? `Connection dropped, resuming · ${megabytes(model.loaded)} of ${megabytes(model.total)} MB`
+      : downloading ? `Downloading speech model · ${megabytes(model.loaded)} of ${megabytes(model.total)} MB`
+        : 'Getting the speech model…';
   return (
     <div className="mt-3 card-inset p-3" role="status" aria-live="polite">
       <div className="flex items-center gap-2 text-[13px] text-ink-2"><Download size={16} className="text-muted" /> <span className="tabular">{label}</span></div>
@@ -497,6 +499,8 @@ export default function BattlePage({ user, onStart, onSignup = () => {}, testReq
   const loadBoard = useCallback(() => { api.battleLeaderboard().then(setBoard).catch(() => setBoard({ entries: [] })); }, []);
   useEffect(() => { loadBoard(); }, [loadBoard, user]);
 
+  // TEMP voicecheck: loads the speech model without a microphone, for testing the download.
+  useEffect(() => { if (new URLSearchParams(window.location.search).has('voicecheck')) { setModeState('voice'); loadSpeechModel(); } }, []);
   // A returning speaker already has the model cached, so get it ready straight away.
   useEffect(() => { if (mode === 'voice' && speechModelWasLoaded()) loadSpeechModel(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 
 // On-device speech recognition for spoken battle answers.
-// The model downloads once (about 40 MB), then the browser keeps it.
+// The engine and model download once (about 63 MB), then the browser keeps them.
 
-export const MODEL_SIZE_LABEL = 'about 40 MB';
+export const MODEL_SIZE_LABEL = 'about 63 MB';
 const READY_KEY = 'readimentary-voice-model-ready';
 
 export const micSupported = typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia) && typeof window !== 'undefined' && Boolean(window.AudioContext || window.webkitAudioContext) && typeof Worker !== 'undefined';
 
 let worker = null;
-let state = { status: 'idle', loaded: 0, total: 0, error: '' };
+let state = { status: 'idle', loaded: 0, total: 0, error: '', retrying: false };
 const listeners = new Set();
 const pending = new Map();
 let nextId = 1;
@@ -23,12 +23,13 @@ const getWorker = () => {
   if (worker) return worker;
   worker = new Worker(new URL('./whisper.worker.js', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
-    if (data.type === 'progress') setState({ status: 'downloading', loaded: data.loaded, total: data.total });
-    else if (data.type === 'warming') setState({ status: 'warming' });
+    if (data.type === 'progress') setState({ status: 'downloading', loaded: data.loaded, total: data.total, retrying: false });
+    else if (data.type === 'retrying') setState({ retrying: true });
+    else if (data.type === 'warming') setState({ status: 'warming', retrying: false });
     else if (data.type === 'ready') {
       setState({ status: 'ready', error: '' });
       try { localStorage.setItem(READY_KEY, '1'); } catch { /* private mode */ }
-    } else if (data.type === 'error') setState({ status: 'error', error: data.message });
+    } else if (data.type === 'error') setState({ status: 'error', retrying: false, error: data.message });
     else if (data.type === 'result') {
       const entry = pending.get(data.id);
       if (!entry) return;
@@ -36,7 +37,11 @@ const getWorker = () => {
       if (data.error) entry.reject(new Error(data.error)); else entry.resolve(data.text);
     }
   };
-  worker.onerror = () => setState({ status: 'error', error: 'The speech model could not start in this browser.' });
+  worker.onerror = (event) => {
+    // A crashed worker cannot be reused, so the next try starts a fresh one.
+    worker = null;
+    setState({ status: 'error', retrying: false, error: event?.message || 'The speech engine could not start in this browser.' });
+  };
   return worker;
 };
 
@@ -45,7 +50,7 @@ export const speechModelWasLoaded = () => { try { return localStorage.getItem(RE
 
 export function loadSpeechModel() {
   if (state.status === 'ready' || state.status === 'downloading' || state.status === 'warming' || state.status === 'starting') return;
-  setState({ status: 'starting', error: '', loaded: 0, total: 0 });
+  setState({ status: 'starting', error: '', loaded: 0, total: 0, retrying: false });
   try {
     getWorker().postMessage({ type: 'load' });
   } catch {

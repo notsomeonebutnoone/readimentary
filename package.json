@@ -8,7 +8,7 @@
     "dev": "vite",
     "dev:api": "node --env-file=.env --watch server/index.mjs",
     "start:api": "node --env-file=.env server/index.mjs",
-    "build": "vite build",
+    "build": "vite build && node scripts/fetch-voice-assets.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "electron:dev": "node scripts/electron-dev.mjs",
