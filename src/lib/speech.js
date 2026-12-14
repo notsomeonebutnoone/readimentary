@@ -48,11 +48,11 @@ const getWorker = () => {
 export const speechModelState = () => state;
 export const speechModelWasLoaded = () => { try { return localStorage.getItem(READY_KEY) === '1'; } catch { return false; } };
 
-export function loadSpeechModel(debug = {}) {
+export function loadSpeechModel() {
   if (state.status === 'ready' || state.status === 'downloading' || state.status === 'warming' || state.status === 'starting') return;
   setState({ status: 'starting', error: '', loaded: 0, total: 0, retrying: false });
   try {
-    getWorker().postMessage({ type: 'load', ...debug });
+    getWorker().postMessage({ type: 'load' });
   } catch {
     setState({ status: 'error', error: 'The speech model could not start in this browser.' });
   }

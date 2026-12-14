@@ -368,7 +368,7 @@ function SpeechModelStatus({ model, onRetry, onType }) {
     <div className="mt-3 card-inset p-3" role="status" aria-live="polite">
       <div className="flex items-center gap-2 text-[13px] text-ink-2"><Download size={16} className="text-muted" /> <span className="tabular">{label}</span></div>
       <div className="mt-2.5 h-1 rounded-full bg-line overflow-hidden">
-        <div className={`h-full rounded-full bg-ink-2 transition-[width] duration-200 ${downloading ? '' : 'w-1/3 animate-pulse'}`} style={downloading ? { width: `${Math.max(2, share * 100)}%` } : undefined} />
+        <div className={`h-full rounded-full bg-ink-2 transition-[width] duration-200 ${downloading ? '' : model.status === 'warming' ? 'w-full animate-pulse' : 'w-1/3 animate-pulse'}`} style={downloading ? { width: `${Math.max(2, share * 100)}%` } : undefined} />
       </div>
       <p className="mt-2 text-[12px] text-faint">One-time download, {MODEL_SIZE_LABEL}. The battle starts once it is ready.</p>
     </div>
@@ -499,13 +499,6 @@ export default function BattlePage({ user, onStart, onSignup = () => {}, testReq
   const loadBoard = useCallback(() => { api.battleLeaderboard().then(setBoard).catch(() => setBoard({ entries: [] })); }, []);
   useEffect(() => { loadBoard(); }, [loadBoard, user]);
 
-  // TEMP voicecheck: loads the speech model without a microphone, for testing the download.
-  useEffect(() => {
-    const check = new URLSearchParams(window.location.search).get('voicecheck');
-    if (check === null) return;
-    setModeState('voice');
-    (check === 'fresh' || check === 'drop' ? caches.delete('readimentary-voice-v2').catch(() => {}) : Promise.resolve()).then(() => loadSpeechModel({ debugDrop: check === 'drop' }));
-  }, []);
   // A returning speaker already has the model cached, so get it ready straight away.
   useEffect(() => { if (mode === 'voice' && speechModelWasLoaded()) loadSpeechModel(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
