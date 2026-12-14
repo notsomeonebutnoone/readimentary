@@ -13,6 +13,7 @@ const STALL_MS = 20000;
 const MAX_FAILED_TRIES = 6;
 
 let ready = null;
+let simulateDrop = false; // TEMP voicecheck: cuts one download once to test resuming
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -49,6 +50,7 @@ async function download(url, size, onBytes) {
         got += value.length;
         onBytes(value.length);
         arm();
+        if (simulateDrop && got > 3e6) { simulateDrop = false; controller.abort(); }
       }
       clearTimeout(timer);
       if (got > size) { onBytes(-got); parts = []; got = 0; throw new Error('size mismatch'); }
@@ -186,6 +188,7 @@ function load() {
 
 self.onmessage = async ({ data }) => {
   if (data.type === 'load') {
+    if (data.debugDrop) simulateDrop = true;
     try {
       await load();
       self.postMessage({ type: 'ready' });

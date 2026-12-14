@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 
 // On-device speech recognition for spoken battle answers.
-// The engine and model download once (about 63 MB), then the browser keeps them.
+// The engine and model download once (about 65 MB), then the browser keeps them.
 
-export const MODEL_SIZE_LABEL = 'about 63 MB';
+export const MODEL_SIZE_LABEL = 'about 65 MB';
 const READY_KEY = 'readimentary-voice-model-ready';
 
 export const micSupported = typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia) && typeof window !== 'undefined' && Boolean(window.AudioContext || window.webkitAudioContext) && typeof Worker !== 'undefined';
@@ -48,11 +48,11 @@ const getWorker = () => {
 export const speechModelState = () => state;
 export const speechModelWasLoaded = () => { try { return localStorage.getItem(READY_KEY) === '1'; } catch { return false; } };
 
-export function loadSpeechModel() {
+export function loadSpeechModel(debug = {}) {
   if (state.status === 'ready' || state.status === 'downloading' || state.status === 'warming' || state.status === 'starting') return;
   setState({ status: 'starting', error: '', loaded: 0, total: 0, retrying: false });
   try {
-    getWorker().postMessage({ type: 'load' });
+    getWorker().postMessage({ type: 'load', ...debug });
   } catch {
     setState({ status: 'error', error: 'The speech model could not start in this browser.' });
   }

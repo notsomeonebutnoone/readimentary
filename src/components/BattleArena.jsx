@@ -500,7 +500,12 @@ export default function BattlePage({ user, onStart, onSignup = () => {}, testReq
   useEffect(() => { loadBoard(); }, [loadBoard, user]);
 
   // TEMP voicecheck: loads the speech model without a microphone, for testing the download.
-  useEffect(() => { if (new URLSearchParams(window.location.search).has('voicecheck')) { setModeState('voice'); loadSpeechModel(); } }, []);
+  useEffect(() => {
+    const check = new URLSearchParams(window.location.search).get('voicecheck');
+    if (check === null) return;
+    setModeState('voice');
+    (check === 'fresh' || check === 'drop' ? caches.delete('readimentary-voice-v1').catch(() => {}) : Promise.resolve()).then(() => loadSpeechModel({ debugDrop: check === 'drop' }));
+  }, []);
   // A returning speaker already has the model cached, so get it ready straight away.
   useEffect(() => { if (mode === 'voice' && speechModelWasLoaded()) loadSpeechModel(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

@@ -18,7 +18,7 @@ const FAQ = [
   ['How fast can I read with it?', 'Most people start around 250 to 350 words a minute and build up from there. The reader goes up to 900, and you can change the pace at any time.'],
   ['What does Pro add?', 'Free keeps one book in your library at a time. Pro removes that limit for a single payment, with no subscription.'],
   ['Is the reading battle free?', 'Yes. Anyone can play without an account. Sign up only if you want your score on the weekly board.'],
-  ['How does speaking an answer work?', 'The first time you pick speaking, a speech model (about 63 MB) downloads once and then runs on your device. Your voice is never sent anywhere.']
+  ['How does speaking an answer work?', 'The first time you pick speaking, a speech model (about 65 MB) downloads once and then runs on your device. Your voice is never sent anywhere.']
 ];
 
 function SampleReader() {
