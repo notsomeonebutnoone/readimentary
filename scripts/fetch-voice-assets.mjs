@@ -1,4 +1,4 @@
-// Copies the speech engine and the Whisper model into dist/voice/v1 so the browser downloads
+// Copies the speech engine and the Whisper model into dist/voice/v2 so the browser downloads
 // them from this site instead of three outside CDNs. Runs after `vite build`.
 // Files are cached in node_modules/.cache so repeat builds skip the download.
 // If anything fails, the build still succeeds and the app falls back to the CDNs.
@@ -8,7 +8,7 @@ import { mkdir, readFile, writeFile, stat, copyFile, rm } from 'node:fs/promises
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const VERSION = 'v1';
+const VERSION = 'v2';
 // Big files are also split into 2 MB parts so a dropped connection only costs the part in flight.
 const PART_SIZE = 2 * 1024 * 1024;
 const LIB = '@huggingface/transformers@3.8.1';

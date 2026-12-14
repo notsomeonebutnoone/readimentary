@@ -1,14 +1,14 @@
 // Speech-to-text that runs entirely in the browser: Whisper tiny.en through transformers.js.
-// The engine and model are served from this site (/voice/v1, copied in at build time) and
+// The engine and model are served from this site (/voice/v2, copied in at build time) and
 // downloaded here with resume and stall detection, so a dropped or slow connection picks up
 // where it left off instead of failing. Files are kept in the Cache API after the first time.
 // If this deployment has no local copy, it falls back to jsDelivr and Hugging Face.
 // Audio never leaves the device.
 
-const LOCAL_BASE = new URL('/voice/v1/', self.location.origin).href;
+const LOCAL_BASE = new URL('/voice/v2/', self.location.origin).href;
 const CDN_LIB_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js';
 const MODEL_ID = 'Xenova/whisper-tiny.en';
-const CACHE_NAME = 'readimentary-voice-v1';
+const CACHE_NAME = 'readimentary-voice-v2';
 const STALL_MS = 20000;
 const MAX_FAILED_TRIES = 6;
 
@@ -178,7 +178,7 @@ async function loadFromCdn() {
 
 async function readManifest() {
   try {
-    const response = await fetch(LOCAL_BASE + 'manifest.json');
+    const response = await fetch(LOCAL_BASE + 'manifest.json', { cache: 'no-cache' });
     if (!response.ok) return null;
     const manifest = await response.json();
     return Array.isArray(manifest?.files) && manifest.files.length ? manifest : null;
