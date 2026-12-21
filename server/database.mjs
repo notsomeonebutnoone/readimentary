@@ -41,12 +41,14 @@ export function ensureSchema() {
   ready ||= (async () => {
     for (const statement of schema) await query(statement);
     if (dialect === 'postgres') await lockDownTables(['users', 'books', 'webhook_events', 'app_settings']);
+    // Columns added after the first release. pro_plan is 'lifetime' or 'yearly'; pro_until is when a
+    // yearly plan's paid time ends (null for lifetime).
+    const added = [['paid_at', 'BIGINT'], ['payment_provider', 'TEXT'], ['payment_ref', 'TEXT'], ['pro_plan', 'TEXT'], ['pro_until', 'BIGINT'], ['subscription_id', 'TEXT']];
     if (dialect === 'sqlite') {
-      // Databases created before billing columns existed.
       const columns = new Set((await query('PRAGMA table_info(users)')).map((column) => column.name));
-      for (const [name, type] of [['paid_at', 'INTEGER'], ['payment_provider', 'TEXT'], ['payment_ref', 'TEXT']]) {
-        if (!columns.has(name)) await query(`ALTER TABLE users ADD COLUMN ${name} ${type}`);
-      }
+      for (const [name, type] of added) if (!columns.has(name)) await query(`ALTER TABLE users ADD COLUMN ${name} ${type === 'BIGINT' ? 'INTEGER' : type}`);
+    } else {
+      for (const [name, type] of added) await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS ${name} ${type}`);
     }
     if (!process.env.JWT_SECRET) {
       await query('INSERT INTO app_settings (key,value,created_at) VALUES ($1,$2,$3) ON CONFLICT (key) DO NOTHING', ['session_secret', crypto.randomBytes(48).toString('base64url'), Date.now()]);
@@ -57,11 +59,20 @@ export function ensureSchema() {
   return ready;
 }
 
-export const publicUser = (user) => user && ({
-  id: user.id, email: user.email, provider: user.provider,
-  isPaid: Boolean(Number(user.is_paid)), tier: Number(user.is_paid) ? 'pro' : 'free',
-  bookLimit: Number(user.is_paid) ? null : FREE_BOOK_LIMIT
-});
+// Pro is active for lifetime buyers, and for yearly buyers until their paid time runs out.
+export const isProActive = (user, now = Date.now()) => Boolean(user && Number(user.is_paid) && (user.pro_until == null || Number(user.pro_until) > now));
+
+export const publicUser = (user) => {
+  if (!user) return user;
+  const pro = isProActive(user);
+  return {
+    id: user.id, email: user.email, provider: user.provider,
+    isPaid: pro, tier: pro ? 'pro' : 'free',
+    plan: pro ? (user.pro_plan || 'lifetime') : null,
+    proUntil: pro && user.pro_until != null ? Number(user.pro_until) : null,
+    bookLimit: pro ? PRO_BOOK_LIMIT : FREE_BOOK_LIMIT
+  };
+};
 
 export const getUserById = (id) => one('SELECT * FROM users WHERE id = $1', [id]);
 export const getUserByEmail = (email) => one('SELECT * FROM users WHERE email = $1', [String(email).toLowerCase()]);
@@ -88,7 +99,7 @@ export async function reserveBook(userId, { id, title, totalPages }) {
     `INSERT INTO books (id,user_id,title,status,total_pages,created_at)
      SELECT $1,$2,$3,'processing',$4,$5
      WHERE (SELECT COUNT(*) FROM books WHERE user_id = $2)
-         < CASE WHEN (SELECT is_paid FROM users WHERE id = $2) = 1 THEN $7 ELSE $6 END
+         < CASE WHEN (SELECT COUNT(*) FROM users WHERE id = $2 AND is_paid = 1 AND (pro_until IS NULL OR pro_until > $5)) > 0 THEN $7 ELSE $6 END
      ON CONFLICT (id) DO NOTHING
      RETURNING id`,
     [id, userId, title || 'Untitled', totalPages || 0, Date.now(), FREE_BOOK_LIMIT, PRO_BOOK_LIMIT]
@@ -103,15 +114,25 @@ export const updateBook = (userId, id, b) => query(
 
 export const deleteBook = (userId, id) => query('DELETE FROM books WHERE id=$1 AND user_id=$2', [id, userId]);
 
-export async function markUserPaid({ userId, email, provider, reference, customerId = null }) {
+// plan 'lifetime' never expires and is never downgraded by a later yearly event.
+// plan 'yearly' sets pro_until to the end of the paid period.
+export async function markUserPaid({ userId, email, provider, reference, customerId = null, plan = 'lifetime', until = null, subscriptionId = null }) {
   const user = (userId && await getUserById(userId)) || (email && await getUserByEmail(email));
   if (!user) return null;
+  const lifetime = plan !== 'yearly' || (Number(user.is_paid) && user.pro_until == null && user.pro_plan !== 'yearly');
   await query(
     `UPDATE users SET is_paid = 1, paid_at = COALESCE(paid_at, $1), payment_provider = $2,
-     payment_ref = COALESCE($3, payment_ref), stripe_customer_id = COALESCE($4, stripe_customer_id) WHERE id = $5`,
-    [Date.now(), provider, reference || null, customerId, user.id]
+     payment_ref = COALESCE($3, payment_ref), stripe_customer_id = COALESCE($4, stripe_customer_id),
+     pro_plan = $5, pro_until = $6, subscription_id = COALESCE($7, subscription_id) WHERE id = $8`,
+    [Date.now(), provider, reference || null, customerId, lifetime ? 'lifetime' : 'yearly', lifetime ? null : Number(until) || null, subscriptionId, user.id]
   );
   return user.id;
+}
+
+// A yearly plan that stopped (expired or failed): Pro ends now. Lifetime accounts are untouched.
+export async function endYearlyPlan(subscriptionId) {
+  if (!subscriptionId) return;
+  await query(`UPDATE users SET pro_until = $1 WHERE subscription_id = $2 AND pro_plan = 'yearly'`, [Date.now(), subscriptionId]);
 }
 
 // Returns false when this webhook delivery was already processed.

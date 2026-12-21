@@ -153,6 +153,7 @@ export default function App() {
     const paymentLinkId = params.get('razorpay_payment_link_id');
     const checkoutResult = params.get('checkout') || (paymentLinkId ? (params.get('razorpay_payment_link_status') === 'paid' ? 'success' : 'cancelled') : null);
     const paymentId = params.get('payment_id');
+    const subscriptionId = params.get('subscription_id');
     const authResult = params.get('auth');
     if (params.has('checkout') || params.has('auth') || paymentLinkId) window.history.replaceState({ screen: 'home' }, '', '/');
     if (authResult === 'error') { setAuthError('Google sign-in did not complete. Please try again.'); setLoginRequestKey((key) => key + 1); }
@@ -161,7 +162,7 @@ export default function App() {
 
     const restore = async () => {
       // Back from checkout: confirm the payment with the server straight away rather than waiting for the webhook.
-      if (checkoutResult === 'success' && (paymentId || paymentLinkId)) await api.verifyPayment({ paymentId, paymentLinkId }).catch(() => {});
+      if (checkoutResult === 'success' && (paymentId || paymentLinkId || subscriptionId)) await api.verifyPayment({ paymentId, paymentLinkId, subscriptionId }).catch(() => {});
       let attempts = checkoutResult === 'success' ? 6 : 1;
       while (attempts > 0 && !cancelled) {
         attempts -= 1;

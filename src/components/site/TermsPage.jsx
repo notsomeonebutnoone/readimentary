@@ -1,5 +1,5 @@
 import React from 'react';
-import { FREE_BOOK_LIMIT, LIMITS } from '../../lib/plans';
+import { FREE_BOOK_LIMIT, LIMITS, PLANS, TRIAL_DAYS } from '../../lib/plans';
 
 const books = LIMITS.proBookLimit.toLocaleString('en-US');
 
@@ -57,7 +57,9 @@ export default function TermsPage() {
       </Block>
 
       <Block title="Pro">
-        <p>Pro is a single payment for the account it was bought on. It includes the limits above and every future Pro feature.</p>
+        <p>Pro comes two ways, both for the account they were bought on, with the limits above.</p>
+        <p>Pro Yearly costs {PLANS.yearly.price} a year and starts with a {TRIAL_DAYS}-day free trial. Cancel before the trial ends and you are not charged. After that it renews each year until you cancel, and Pro stays on until the end of the year you paid for. To cancel, email support@readimentary.app.</p>
+        <p>Pro Lifetime is a single payment of {PLANS.lifetime.price}. It never renews and includes every future Pro feature.</p>
         <p>Payments are processed by our payment partner, and taxes are worked out at checkout.</p>
       </Block>
 

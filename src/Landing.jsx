@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { savePendingUpgrade, clearPendingUpgrade } from './lib/pendingUpgrade';
 import { ArrowRight, Check, Gauge, Pause, Play, RotateCcw, Swords, Mic, Keyboard, X } from './components/icons';
-import { PLANS, LIMITS_SUMMARY, isPro } from './lib/plans';
+import { PLANS, LIMITS_SUMMARY, TRIAL_DAYS, isPro } from './lib/plans';
 import TermsPage from './components/site/TermsPage';
 import Crew from './components/Crew';
 import SiteNav from './components/site/SiteNav';
@@ -17,7 +17,8 @@ const FAQ = [
   ['Do my PDFs get uploaded?', 'No. Readimentary opens the file in your browser and keeps it there. Your account only stores your reading progress and settings.'],
   ['What kind of PDFs work?', 'Any PDF with real text in it: books, papers, reports, notes. A scan that is only pictures of pages has no words to read.'],
   ['How fast can I read with it?', 'Most people start around 250 to 350 words a minute and build up from there. The reader goes up to 900, and you can change the pace at any time.'],
-  ['What does Pro add?', 'Free keeps one book in your library at a time. Pro holds up to 1,000 books and 5 GB on up to 5 devices, for a single payment with no subscription.'],
+  ['What does Pro add?', 'Free keeps one book in your library at a time. Pro holds up to 1,000 books and 5 GB on up to 5 devices. Pay $49 a year, after a 7-day free trial, or $99 once for life.'],
+  ['Can I cancel the yearly plan?', 'Yes. Cancel before the 7-day trial ends and you are not charged. After that, Pro stays on until the end of the year you paid for. Email support@readimentary.app to cancel.'],
   ['Are there any limits?', `${LIMITS_SUMMARY} The full list is on the Terms and limits page.`],
   ['Is the reading battle free?', 'Yes. Anyone can play without an account. Sign up only if you want your score on the weekly board.'],
   ['How does speaking an answer work?', 'The first time you pick speaking, a speech model (about 65 MB) downloads once and then runs on your device. Your voice is never sent anywhere.']
@@ -97,14 +98,16 @@ function BattleTeaser({ onOpen }) {
 }
 
 function Pricing({ user, onChoose, onTerms }) {
+  const lifetimeMember = isPro(user) && user?.plan !== 'yearly';
   const plans = [
     { ...PLANS.free, key: 'free', cta: user ? 'Open your library' : 'Start reading free', note: 'No card needed.' },
-    { ...PLANS.pro, key: 'pro', featured: true, cta: isPro(user) ? 'Pro is active' : `Get Pro for ${PLANS.pro.price}`, note: 'One payment. Yours to keep.' }
+    { ...PLANS.yearly, key: 'yearly', featured: true, cta: isPro(user) ? 'Pro is active' : `Start ${TRIAL_DAYS}-day free trial`, note: `Then ${PLANS.yearly.price} a year. Cancel anytime.`, disabled: isPro(user) },
+    { ...PLANS.lifetime, key: 'lifetime', cta: lifetimeMember ? 'Pro is active' : `Get Pro for ${PLANS.lifetime.price}`, note: 'One payment. Yours to keep.', disabled: lifetimeMember }
   ];
   return (
     <Section id="pricing">
-      <SectionHeader center eyebrow="Pricing" title="Start free. Pay once for Pro." text="No subscription. Try it on a real book first." />
-      <div className="mt-12 grid md:grid-cols-2 gap-4 max-w-4xl mx-auto">
+      <SectionHeader center eyebrow="Pricing" title="Start free. Go Pro when you're hooked." text={`Try it on a real book first. Pro Yearly starts with a ${TRIAL_DAYS}-day free trial.`} />
+      <div className="mt-12 grid md:grid-cols-3 gap-4 max-w-5xl mx-auto">
         {plans.map((plan) => (
           <article key={plan.key} className={`card p-6 sm:p-8 flex flex-col ${plan.featured ? 'border-line-strong bg-raised' : ''}`}>
             <div className="flex items-center justify-between gap-3 min-h-[26px]">
@@ -119,7 +122,7 @@ function Pricing({ user, onChoose, onTerms }) {
             <ul className="mt-6 mb-8 space-y-3 flex-1">
               {plan.features.map((feature) => <li key={feature} className="flex items-start gap-3 text-[15px] text-ink-2"><Check size={18} className="mt-0.5 shrink-0 text-positive" />{feature}</li>)}
             </ul>
-            <button type="button" onClick={() => onChoose(plan.key)} disabled={plan.key === 'pro' && isPro(user)} className={`btn btn-lg w-full ${plan.featured ? 'btn-primary' : 'btn-secondary'}`}>{plan.cta}</button>
+            <button type="button" onClick={() => onChoose(plan.key)} disabled={Boolean(plan.disabled)} className={`btn btn-lg w-full ${plan.featured ? 'btn-primary' : 'btn-secondary'}`}>{plan.cta}</button>
             <p className="mt-3 text-center text-[13px] text-faint">{plan.note}</p>
           </article>
         ))}
@@ -192,8 +195,9 @@ export default function Landing({ page = 'home', onNavigate = () => {}, onEnter 
   };
   const primary = () => (user ? onEnter() : openSignup());
   const choosePlan = (key) => {
-    if (!user) return openSignup(key === 'pro' ? 'pro' : '');
-    if (key === 'pro' && !isPro(user)) return onUpgrade();
+    const paid = key === 'yearly' || key === 'lifetime';
+    if (!user) return openSignup(paid ? 'pro' : '');
+    if (paid) return onUpgrade();
     return onEnter();
   };
 

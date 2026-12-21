@@ -15,9 +15,22 @@ export const billingProvider = () => {
   return 'none';
 };
 
+// Dodo products: a one-time $99 lifetime product and a $49 yearly subscription product.
+// DODO_PRODUCT_ID is the older name for the lifetime product and still works.
+const lifetimeProductId = () => process.env.DODO_PRODUCT_ID_LIFETIME || process.env.DODO_PRODUCT_ID || '';
+const yearlyProductId = () => process.env.DODO_PRODUCT_ID_YEARLY || '';
+const trialDays = () => { const days = Number(process.env.DODO_TRIAL_DAYS ?? 7); return Number.isInteger(days) && days >= 0 ? days : 7; };
+
+// Which plans can be bought right now. Yearly needs Dodo; Razorpay and Stripe sell lifetime only.
+export const availablePlans = () => {
+  if (!billingEnabled()) return [];
+  if (billingProvider() === 'dodo') return [yearlyProductId() && 'yearly', lifetimeProductId() && 'lifetime'].filter(Boolean);
+  return ['lifetime'];
+};
+
 export const billingEnabled = () => {
   const provider = billingProvider();
-  if (provider === 'dodo') return Boolean(process.env.DODO_PAYMENTS_API_KEY && process.env.DODO_PRODUCT_ID);
+  if (provider === 'dodo') return Boolean(process.env.DODO_PAYMENTS_API_KEY && (lifetimeProductId() || yearlyProductId()));
   if (provider === 'razorpay') return Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET && razorpayAmount());
   if (provider === 'stripe') return Boolean(process.env.STRIPE_SECRET_KEY);
   return false;
@@ -96,18 +109,21 @@ export const dodoMode = () => (String(process.env.DODO_PAYMENTS_ENVIRONMENT || '
 const dodoBase = () => (process.env.DODO_API_BASE || `https://${dodoMode()}.dodopayments.com`).replace(/\/$/, '');
 const dodoHeaders = () => ({ Authorization: `Bearer ${process.env.DODO_PAYMENTS_API_KEY}`, 'Content-Type': 'application/json' });
 
-async function dodoCheckout(user, appUrl) {
+async function dodoCheckout(user, appUrl, plan) {
   const base = String(appUrl).replace(/\/$/, '');
+  const yearly = plan === 'yearly';
+  const body = {
+    product_cart: [{ product_id: yearly ? yearlyProductId() : lifetimeProductId(), quantity: 1 }],
+    customer: { email: user.email },
+    return_url: `${base}/?checkout=success`,
+    cancel_url: `${base}/?checkout=cancelled`,
+    metadata: { user_id: user.id, app: 'readimentary', plan: yearly ? 'pro_yearly' : 'pro_lifetime' }
+  };
+  if (yearly && trialDays() > 0) body.subscription_data = { trial_period_days: trialDays() };
   const response = await fetch(`${dodoBase()}/checkouts`, {
     method: 'POST',
     headers: dodoHeaders(),
-    body: JSON.stringify({
-      product_cart: [{ product_id: process.env.DODO_PRODUCT_ID, quantity: 1 }],
-      customer: { email: user.email },
-      return_url: `${base}/?checkout=success`,
-      cancel_url: `${base}/?checkout=cancelled`,
-      metadata: { user_id: user.id, app: 'readimentary', plan: 'pro_lifetime' }
-    })
+    body: JSON.stringify(body)
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || !data.checkout_url) throw new Error(data.message || 'Dodo Payments checkout could not be created.');
@@ -140,10 +156,37 @@ async function stripeCheckout(user, appUrl) {
 // sold from the same Dodo account must never unlock Pro.
 export function isProPayment(payment) {
   if (!payment || payment.status !== 'succeeded') return false;
-  const productId = process.env.DODO_PRODUCT_ID;
+  // Payments for the yearly subscription are handled by the subscription events instead.
+  if (payment.subscription_id) return false;
+  const productId = lifetimeProductId();
   const cart = Array.isArray(payment.product_cart) ? payment.product_cart : null;
   if (cart && productId) return cart.some((item) => item?.product_id === productId);
   return payment.metadata?.app === 'readimentary';
+}
+
+// A Dodo subscription gives yearly Pro while it is active (trial included) and it is for the
+// yearly product made by this app.
+export function isProSubscription(subscription) {
+  if (!subscription || !['active', 'trialing'].includes(String(subscription.status || '').toLowerCase())) return false;
+  const productId = yearlyProductId();
+  if (productId && subscription.product_id) return subscription.product_id === productId;
+  return subscription.metadata?.app === 'readimentary' && subscription.metadata?.plan === 'pro_yearly';
+}
+
+// When a yearly plan's paid time ends, with a day of grace so a renewal a few hours late never
+// switches Pro off.
+export const subscriptionPaidUntil = (subscription) => {
+  const next = Date.parse(subscription?.next_billing_date || '');
+  return Number.isFinite(next) ? next + 24 * 60 * 60 * 1000 : Date.now() + 366 * 24 * 60 * 60 * 1000;
+};
+
+export async function fetchDodoSubscription(subscriptionId) {
+  if (!/^[A-Za-z0-9_-]{4,80}$/.test(String(subscriptionId || ''))) return null;
+  const response = await fetch(`${dodoBase()}/subscriptions/${encodeURIComponent(subscriptionId)}`, { headers: dodoHeaders() });
+  if (response.status === 404) return null;
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) throw new Error('Dodo Payments lookup failed.');
+  return data;
 }
 
 // Fallback for when the webhook is late or not set up: look the payment up with the API key.
@@ -156,10 +199,10 @@ export async function fetchDodoPayment(paymentId) {
   return data;
 }
 
-export async function createCheckout(user, appUrl) {
+export async function createCheckout(user, appUrl, plan = 'lifetime') {
   const provider = billingProvider();
-  if (!billingEnabled()) throw Object.assign(new Error('Checkout is not configured yet.'), { code: 'BILLING_NOT_CONFIGURED', status: 503 });
-  if (provider === 'dodo') return dodoCheckout(user, appUrl);
+  if (!billingEnabled() || !availablePlans().includes(plan)) throw Object.assign(new Error('That plan is not available yet.'), { code: 'BILLING_NOT_CONFIGURED', status: 503 });
+  if (provider === 'dodo') return dodoCheckout(user, appUrl, plan);
   if (provider === 'razorpay') return razorpayCheckout(user, appUrl);
   return stripeCheckout(user, appUrl);
 }

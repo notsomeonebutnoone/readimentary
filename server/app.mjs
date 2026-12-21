@@ -2,11 +2,11 @@ import crypto from 'node:crypto';
 import { URL, URLSearchParams } from 'node:url';
 import {
   ensureSchema, publicUser, getUserById, getUserByEmail, createEmailUser, findOrCreateOAuthUser,
-  FREE_BOOK_LIMIT, PRO_BOOK_LIMIT, listBooks, reserveBook, updateBook, deleteBook, markUserPaid, recordWebhookEvent
+  FREE_BOOK_LIMIT, PRO_BOOK_LIMIT, isProActive, endYearlyPlan, listBooks, reserveBook, updateBook, deleteBook, markUserPaid, recordWebhookEvent
 } from './database.mjs';
 import { dialect, query } from './db.mjs';
 import { hashPassword, signJwt, verifyJwt, verifyPassword, verifyStripeSignature } from './security.mjs';
-import { billingEnabled, billingProvider, billingMode, createCheckout, verifyStandardWebhook, isProPayment, fetchDodoPayment, isProRazorpayLink, fetchRazorpayLink, verifyRazorpayWebhook } from './billing.mjs';
+import { billingEnabled, billingProvider, billingMode, availablePlans, createCheckout, verifyStandardWebhook, isProPayment, fetchDodoPayment, isProSubscription, subscriptionPaidUntil, fetchDodoSubscription, isProRazorpayLink, fetchRazorpayLink, verifyRazorpayWebhook } from './billing.mjs';
 import { authorizeUrl, exchangeGoogleCode, googleEnabled } from './oauth.mjs';
 import { handleBattle } from './battle.mjs';
 
@@ -117,7 +117,7 @@ export async function handle(req, res) {
       const body = await readJson(req);
       const id = body.id || crypto.randomUUID();
       if (!(await reserveBook(user.id, { id, title: body.title, totalPages: body.totalPages }))) {
-        if (Number(user.is_paid)) return fail(res, 409, 'BOOK_LIMIT', `Pro holds up to ${PRO_BOOK_LIMIT.toLocaleString('en-US')} books. Remove a book to add another.`);
+        if (isProActive(user)) return fail(res, 409, 'BOOK_LIMIT', `Pro holds up to ${PRO_BOOK_LIMIT.toLocaleString('en-US')} books. Remove a book to add another.`);
         return fail(res, 402, 'PAYMENT_REQUIRED', 'The free plan holds one book at a time. Upgrade to Pro for up to 1,000 books.');
       }
       return send(res, 201, { book: { id, title: body.title, status: 'processing' } });
@@ -125,12 +125,13 @@ export async function handle(req, res) {
     if (method === 'PATCH' && pathname.startsWith('/api/books/')) { const user = await requireUser(req, res); if (!user) return; await updateBook(user.id, pathname.split('/').pop(), await readJson(req)); return send(res, 200, { ok: true }); }
     if (method === 'DELETE' && pathname.startsWith('/api/books/')) { const user = await requireUser(req, res); if (!user) return; await deleteBook(user.id, pathname.split('/').pop()); return send(res, 200, { ok: true }); }
 
-    if (method === 'GET' && pathname === '/api/billing/config') return send(res, 200, { provider: billingProvider(), enabled: billingEnabled(), mode: billingMode(), freeBookLimit: FREE_BOOK_LIMIT });
+    if (method === 'GET' && pathname === '/api/billing/config') return send(res, 200, { provider: billingProvider(), enabled: billingEnabled(), mode: billingMode(), plans: availablePlans(), freeBookLimit: FREE_BOOK_LIMIT });
     if (method === 'POST' && pathname === '/api/billing/verify') {
       const user = await requireUser(req, res); if (!user) return;
-      if (Number(user.is_paid)) return send(res, 200, { isPaid: true });
-      if (!billingEnabled()) return send(res, 200, { isPaid: false });
       const body = await readJson(req);
+      // A lifetime member is done. A yearly member may be confirming a renewal or a move to lifetime.
+      if (isProActive(user) && user.pro_plan !== 'yearly') return send(res, 200, { isPaid: true });
+      if (!billingEnabled()) return send(res, 200, { isPaid: false });
       if (billingProvider() === 'razorpay') {
         const link = await fetchRazorpayLink(body.paymentLinkId).catch(() => null);
         if (!link || link.notes?.user_id !== user.id || !isProRazorpayLink(link)) return send(res, 200, { isPaid: false, status: link?.status || null });
@@ -138,6 +139,14 @@ export async function handle(req, res) {
         return send(res, 200, { isPaid: true });
       }
       if (billingProvider() !== 'dodo') return send(res, 200, { isPaid: false });
+      if (body.subscriptionId) {
+        const subscription = await fetchDodoSubscription(body.subscriptionId).catch(() => null);
+        const owner = subscription?.metadata?.user_id;
+        const ownsIt = owner ? owner === user.id : subscription?.customer?.email?.toLowerCase() === String(user.email || '').toLowerCase();
+        if (!subscription || !ownsIt || !isProSubscription(subscription)) return send(res, 200, { isPaid: false, status: subscription?.status || null });
+        await markUserPaid({ userId: user.id, email: user.email, provider: 'dodo', reference: subscription.subscription_id || body.subscriptionId, plan: 'yearly', until: subscriptionPaidUntil(subscription), subscriptionId: subscription.subscription_id || body.subscriptionId });
+        return send(res, 200, { isPaid: true });
+      }
       const payment = await fetchDodoPayment(body.paymentId).catch(() => null);
       const owner = payment?.metadata?.user_id;
       const ownsIt = owner ? owner === user.id : payment?.customer?.email?.toLowerCase() === String(user.email || '').toLowerCase();
@@ -147,8 +156,11 @@ export async function handle(req, res) {
     }
     if (method === 'POST' && pathname === '/api/billing/checkout') {
       const user = await requireUser(req, res); if (!user) return;
-      if (Number(user.is_paid)) return fail(res, 409, 'ALREADY_PAID', 'Pro is already active on this account.');
-      try { return send(res, 200, { url: await createCheckout(user, appUrl) }); }
+      const { plan = 'lifetime' } = await readJson(req);
+      if (!['yearly', 'lifetime'].includes(plan)) return fail(res, 400, 'INVALID_PLAN', 'Pick the yearly or the lifetime plan.');
+      // Lifetime is the top plan. A yearly member may still move up to lifetime.
+      if (isProActive(user) && (user.pro_plan !== 'yearly' || plan === 'yearly')) return fail(res, 409, 'ALREADY_PAID', 'Pro is already active on this account.');
+      try { return send(res, 200, { url: await createCheckout(user, appUrl, plan) }); }
       catch (error) { if (error.code) return fail(res, error.status || 400, error.code, error.message); throw error; }
     }
     if (method === 'POST' && pathname === '/api/webhooks/dodo') {
@@ -156,11 +168,18 @@ export async function handle(req, res) {
       if (!verifyStandardWebhook(raw, req.headers, process.env.DODO_PAYMENTS_WEBHOOK_KEY)) return fail(res, 400, 'INVALID_SIGNATURE', 'Invalid webhook signature.');
       const event = JSON.parse(raw);
       if (!(await recordWebhookEvent(req.headers['webhook-id'], 'dodo', event.type))) return send(res, 200, { received: true, duplicate: true });
-      if (event.type === 'payment.succeeded' && isProPayment({ status: 'succeeded', ...(event.data || {}) })) {
-        const data = event.data || {};
+      const data = event.data || {};
+      if (event.type === 'payment.succeeded' && isProPayment({ status: 'succeeded', ...data })) {
         const paid = await markUserPaid({ userId: data.metadata?.user_id, email: data.customer?.email, provider: 'dodo', reference: data.payment_id });
         if (!paid) console.warn('Dodo payment.succeeded did not match a user', data.payment_id);
       }
+      // Yearly plan: active (trial included) and renewed extend Pro to the next billing date.
+      // Cancelled keeps Pro until the paid time ends; expired and failed end it now.
+      if (['subscription.active', 'subscription.renewed', 'subscription.updated'].includes(event.type) && isProSubscription({ status: 'active', ...data })) {
+        const paid = await markUserPaid({ userId: data.metadata?.user_id, email: data.customer?.email, provider: 'dodo', reference: data.subscription_id, plan: 'yearly', until: subscriptionPaidUntil(data), subscriptionId: data.subscription_id });
+        if (!paid) console.warn('Dodo subscription event did not match a user', data.subscription_id);
+      }
+      if (['subscription.expired', 'subscription.failed'].includes(event.type)) await endYearlyPlan(data.subscription_id);
       return send(res, 200, { received: true });
     }
     if (method === 'POST' && pathname === '/api/webhooks/razorpay') {
