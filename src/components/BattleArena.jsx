@@ -4,6 +4,7 @@ import { api } from '../lib/apiClient';
 import { OrpWord } from './LandingStory';
 import { readPendingClaim, savePendingClaim, clearPendingClaim } from '../lib/battleClaim';
 import { micSupported, useSpeechModel, loadSpeechModel, speechModelWasLoaded, requestMic, releaseMic, startRecording, transcribe, MODEL_SIZE_LABEL } from '../lib/speech';
+import BattleCrew from './BattleCrew';
 
 // The reading battle page: a solo speed test or a 1v1 race over one link.
 // The server owns the clock; this page polls, draws the current phase and sends each answer.
@@ -290,8 +291,10 @@ function Results({ state, onRematch, onChallenge, onStart, onJoinRematch, rematc
   const headline = state.solo ? (me?.bestWpm ? `You read at ${me.bestWpm} WPM.` : 'Test done.') : state.winner === 'draw' ? 'A draw.' : won ? 'You won.' : `${them?.name || 'Your opponent'} won.`;
   const best = me?.bestWpm || 0;
   const times = best ? Math.round((best / TYPICAL_WPM) * 10) / 10 : 0;
+  const scene = state.solo ? (best ? 'solo' : 'draw') : state.winner === 'draw' ? 'draw' : won ? 'win' : 'lose';
   return (
     <div className="px-4 sm:px-6 py-6 sm:py-8">
+      <BattleCrew scene={scene} className="h-[140px] sm:h-[170px] -mt-2 mb-4" />
       <div className="flex items-center gap-2 text-[13px] text-muted"><Trophy size={16} /> {state.solo ? 'Your result' : 'Final score'}</div>
       <h3 className="mt-2 display text-[2rem] sm:text-[2.5rem]">{headline}</h3>
       {!state.solo && (
@@ -451,6 +454,7 @@ function SharePanel({ code, hostName, onCancel }) {
   };
   return (
     <div className="px-4 sm:px-6 py-6 sm:py-8">
+      <BattleCrew scene="waiting" className="h-[140px] sm:h-[170px] -mt-2 mb-4" />
       <h3 className="display text-[1.75rem] sm:text-[2rem]">Send this link to your opponent.</h3>
       <p className="mt-2 text-[15px] text-muted">The battle starts the moment they open it and accept.</p>
       <div className="mt-6 flex items-stretch gap-2">
@@ -470,6 +474,8 @@ function SharePanel({ code, hostName, onCancel }) {
 }
 
 export default function BattlePage({ user, onStart, onSignup = () => {}, testRequestKey = 0, challengeRequestKey = 0 }) {
+  // Read once: the app tidies the address bar right after the first render.
+  const [crewPreview] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('crew') === 'preview');
   const [code, setCode] = useState(codeFromUrl);
   const [token, setToken] = useState(() => (codeFromUrl() ? readTokens()[codeFromUrl()] || '' : ''));
   const [state, setState] = useState(null);
@@ -691,6 +697,7 @@ export default function BattlePage({ user, onStart, onSignup = () => {}, testReq
   if (!code) {
     body = (
       <div className="px-4 sm:px-6 py-6 space-y-5">
+        <BattleCrew scene="arena" className="h-[140px] sm:h-[170px] -mt-2" />
         {setup('battle-name', 'Optional')}
         {notice && <p className="text-[13px] text-ink-2">{notice}</p>}
         <div className="grid sm:grid-cols-2 gap-3">
@@ -711,6 +718,7 @@ export default function BattlePage({ user, onStart, onSignup = () => {}, testReq
   } else if (!isPlayer && state.status === 'waiting') {
     body = (
       <div className="px-4 sm:px-6 py-6 sm:py-8 space-y-5">
+        <BattleCrew scene="arena" className="h-[140px] sm:h-[170px] -mt-2" />
         <div>
           <p className="eyebrow">You've been challenged</p>
           <h3 className="mt-1 display text-[1.75rem] sm:text-[2rem]">{hostName} wants a reading battle.</h3>
@@ -760,6 +768,23 @@ export default function BattlePage({ user, onStart, onSignup = () => {}, testReq
   }
 
   const arenaLabel = code ? `${state?.solo ? 'Speed test' : 'Battle'} ${code}` : 'Solo or 1v1 · 5 rounds';
+
+  // /battle?crew=preview shows every crew scene at once, for checking the animations.
+  if (crewPreview) {
+    return (
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-10 pb-20">
+        <h1 className="display text-[2rem]">Battle crew animations</h1>
+        <div className="mt-8 grid sm:grid-cols-2 gap-4">
+          {[['arena', 'Before a battle'], ['waiting', 'Waiting for an opponent'], ['win', 'You won'], ['lose', 'They won'], ['draw', 'A draw'], ['solo', 'Solo test finished']].map(([scene, label]) => (
+            <div key={scene} className="card p-4">
+              <div className="text-[13px] text-muted">{label}</div>
+              <BattleCrew scene={scene} className="mt-2 h-[170px]" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-10 sm:pt-14 pb-20">
