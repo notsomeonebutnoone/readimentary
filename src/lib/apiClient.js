@@ -36,7 +36,7 @@ export const api = {
   deleteBook: (id) => request(`/api/books/${id}`, { method: 'DELETE' }),
   billingConfig: () => request('/api/billing/config'),
   checkout: () => request('/api/billing/checkout', { method: 'POST' }),
-  verifyPayment: (paymentId) => request('/api/billing/verify', { method: 'POST', body: JSON.stringify({ paymentId }) }),
+  verifyPayment: (details) => request('/api/billing/verify', { method: 'POST', body: JSON.stringify(details) }),
   battleCreate: (name, solo = false) => request('/api/battle', { method: 'POST', body: JSON.stringify({ name, solo }) }),
   battleGet: (id, token = '') => request(`/api/battle/${encodeURIComponent(id)}${token ? `?token=${encodeURIComponent(token)}` : ''}`),
   battleJoin: (id, name, token = '') => request(`/api/battle/${encodeURIComponent(id)}/join`, { method: 'POST', body: JSON.stringify({ name, token }) }),

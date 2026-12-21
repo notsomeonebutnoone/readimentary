@@ -2,7 +2,8 @@
 // Each round flashes one sentence word by word at a rising pace, then both players type it back.
 // All round timing is derived from started_at and the submissions, so there is no shared clock to race on.
 import crypto from 'node:crypto';
-import { query, one } from './db.mjs';
+import { query, one, dialect } from './db.mjs';
+import { lockDownTables } from './database.mjs';
 
 export const SENTENCES = [
   'Every chapter you finish makes the next one a little easier to start.',
@@ -56,7 +57,10 @@ const schema = [
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 let ready;
 const ensureBattleSchema = () => {
-  ready ||= (async () => { for (const statement of schema) await query(statement); })().catch((error) => { ready = null; throw error; });
+  ready ||= (async () => {
+    for (const statement of schema) await query(statement);
+    if (dialect === 'postgres') await lockDownTables(['battles', 'speed_scores']);
+  })().catch((error) => { ready = null; throw error; });
   return ready;
 };
 

@@ -27,10 +27,18 @@ const schema = [
   )`
 ];
 
+// On Supabase every table in the public schema is also reachable through its REST API with the
+// public anon key. Row level security with no policies closes that door. The app's own server
+// connects as the table owner, which RLS does not apply to, so the app keeps working.
+export async function lockDownTables(tables) {
+  for (const table of tables) await query(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`);
+}
+
 let ready;
 export function ensureSchema() {
   ready ||= (async () => {
     for (const statement of schema) await query(statement);
+    if (dialect === 'postgres') await lockDownTables(['users', 'books', 'webhook_events', 'app_settings']);
     if (dialect === 'sqlite') {
       // Databases created before billing columns existed.
       const columns = new Set((await query('PRAGMA table_info(users)')).map((column) => column.name));

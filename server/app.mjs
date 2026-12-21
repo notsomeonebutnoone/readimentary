@@ -4,9 +4,9 @@ import {
   ensureSchema, publicUser, getUserById, getUserByEmail, createEmailUser, findOrCreateOAuthUser,
   FREE_BOOK_LIMIT, listBooks, reserveBook, updateBook, deleteBook, markUserPaid, recordWebhookEvent
 } from './database.mjs';
-import { dialect } from './db.mjs';
+import { dialect, query } from './db.mjs';
 import { hashPassword, signJwt, verifyJwt, verifyPassword, verifyStripeSignature } from './security.mjs';
-import { billingEnabled, billingProvider, createCheckout, verifyStandardWebhook, isProPayment, fetchDodoPayment, dodoMode } from './billing.mjs';
+import { billingEnabled, billingProvider, billingMode, createCheckout, verifyStandardWebhook, isProPayment, fetchDodoPayment, isProRazorpayLink, fetchRazorpayLink, verifyRazorpayWebhook } from './billing.mjs';
 import { authorizeUrl, exchangeGoogleCode, googleEnabled } from './oauth.mjs';
 import { handleBattle } from './battle.mjs';
 
@@ -58,6 +58,14 @@ export async function handle(req, res) {
 
   try {
     if (method === 'GET' && pathname === '/api/health') return send(res, 200, { ok: true, database: dialect });
+    // Daily cron (vercel.json): one tiny query, so a free Supabase project never sits idle long
+    // enough to be paused.
+    if (method === 'GET' && pathname === '/api/cron/keepalive') {
+      if (process.env.CRON_SECRET && req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) return fail(res, 401, 'UNAUTHORIZED', 'Not allowed.');
+      await ensureSchema();
+      await query('SELECT 1');
+      return send(res, 200, { ok: true });
+    }
     // A Vercel deploy without DATABASE_URL has nowhere to keep accounts: report that plainly so
     // the app falls back to its local preview instead of failing.
     if (process.env.VERCEL && dialect === 'sqlite') return fail(res, 503, 'ACCOUNTS_NOT_CONFIGURED', 'Accounts are not set up on this deployment yet.');
@@ -114,12 +122,19 @@ export async function handle(req, res) {
     if (method === 'PATCH' && pathname.startsWith('/api/books/')) { const user = await requireUser(req, res); if (!user) return; await updateBook(user.id, pathname.split('/').pop(), await readJson(req)); return send(res, 200, { ok: true }); }
     if (method === 'DELETE' && pathname.startsWith('/api/books/')) { const user = await requireUser(req, res); if (!user) return; await deleteBook(user.id, pathname.split('/').pop()); return send(res, 200, { ok: true }); }
 
-    if (method === 'GET' && pathname === '/api/billing/config') return send(res, 200, { provider: billingProvider(), enabled: billingEnabled(), mode: billingProvider() === 'dodo' ? dodoMode() : null, freeBookLimit: FREE_BOOK_LIMIT });
+    if (method === 'GET' && pathname === '/api/billing/config') return send(res, 200, { provider: billingProvider(), enabled: billingEnabled(), mode: billingMode(), freeBookLimit: FREE_BOOK_LIMIT });
     if (method === 'POST' && pathname === '/api/billing/verify') {
       const user = await requireUser(req, res); if (!user) return;
       if (Number(user.is_paid)) return send(res, 200, { isPaid: true });
-      if (billingProvider() !== 'dodo' || !billingEnabled()) return send(res, 200, { isPaid: false });
+      if (!billingEnabled()) return send(res, 200, { isPaid: false });
       const body = await readJson(req);
+      if (billingProvider() === 'razorpay') {
+        const link = await fetchRazorpayLink(body.paymentLinkId).catch(() => null);
+        if (!link || link.notes?.user_id !== user.id || !isProRazorpayLink(link)) return send(res, 200, { isPaid: false, status: link?.status || null });
+        await markUserPaid({ userId: user.id, email: user.email, provider: 'razorpay', reference: link.id });
+        return send(res, 200, { isPaid: true });
+      }
+      if (billingProvider() !== 'dodo') return send(res, 200, { isPaid: false });
       const payment = await fetchDodoPayment(body.paymentId).catch(() => null);
       const owner = payment?.metadata?.user_id;
       const ownsIt = owner ? owner === user.id : payment?.customer?.email?.toLowerCase() === String(user.email || '').toLowerCase();
@@ -142,6 +157,18 @@ export async function handle(req, res) {
         const data = event.data || {};
         const paid = await markUserPaid({ userId: data.metadata?.user_id, email: data.customer?.email, provider: 'dodo', reference: data.payment_id });
         if (!paid) console.warn('Dodo payment.succeeded did not match a user', data.payment_id);
+      }
+      return send(res, 200, { received: true });
+    }
+    if (method === 'POST' && pathname === '/api/webhooks/razorpay') {
+      const raw = await readBody(req);
+      if (!verifyRazorpayWebhook(raw, req.headers['x-razorpay-signature'], process.env.RAZORPAY_WEBHOOK_SECRET)) return fail(res, 400, 'INVALID_SIGNATURE', 'Invalid webhook signature.');
+      const event = JSON.parse(raw);
+      if (!(await recordWebhookEvent(req.headers['x-razorpay-event-id'], 'razorpay', event.event))) return send(res, 200, { received: true, duplicate: true });
+      const link = event.payload?.payment_link?.entity;
+      if (event.event === 'payment_link.paid' && isProRazorpayLink(link)) {
+        const paid = await markUserPaid({ userId: link.notes?.user_id, provider: 'razorpay', reference: link.id });
+        if (!paid) console.warn('Razorpay payment_link.paid did not match a user', link.id);
       }
       return send(res, 200, { received: true });
     }

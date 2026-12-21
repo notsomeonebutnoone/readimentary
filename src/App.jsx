@@ -142,17 +142,19 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
     const params = new URLSearchParams(window.location.search);
-    const checkoutResult = params.get('checkout');
+    // Dodo returns to /?checkout=success&payment_id=…; Razorpay returns to /?razorpay_payment_link_id=….
+    const paymentLinkId = params.get('razorpay_payment_link_id');
+    const checkoutResult = params.get('checkout') || (paymentLinkId ? (params.get('razorpay_payment_link_status') === 'paid' ? 'success' : 'cancelled') : null);
     const paymentId = params.get('payment_id');
     const authResult = params.get('auth');
-    if (params.has('checkout') || params.has('auth')) window.history.replaceState({ screen: 'home' }, '', '/');
+    if (params.has('checkout') || params.has('auth') || paymentLinkId) window.history.replaceState({ screen: 'home' }, '', '/');
     if (authResult === 'error') { setAuthError('Google sign-in did not complete. Please try again.'); setLoginRequestKey((key) => key + 1); }
 
     api.providers().then(({ providers }) => { if (!cancelled) setAuthProviders(providers); }).catch(() => {});
 
     const restore = async () => {
       // Back from checkout: confirm the payment with the server straight away rather than waiting for the webhook.
-      if (checkoutResult === 'success' && paymentId) await api.verifyPayment(paymentId).catch(() => {});
+      if (checkoutResult === 'success' && (paymentId || paymentLinkId)) await api.verifyPayment({ paymentId, paymentLinkId }).catch(() => {});
       let attempts = checkoutResult === 'success' ? 6 : 1;
       while (attempts > 0 && !cancelled) {
         attempts -= 1;

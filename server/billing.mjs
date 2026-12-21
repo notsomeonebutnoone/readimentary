@@ -1,11 +1,16 @@
 import crypto from 'node:crypto';
 
-// One-time "Pro Lifetime" purchase. Dodo Payments is the default provider because it is a
-// merchant of record that onboards Indian sellers; Stripe stays available as a fallback.
+// One-time "Pro Lifetime" purchase. Two providers work for a seller based in India:
+// - Dodo Payments (default): merchant of record, so it charges buyers worldwide in their own
+//   currency and handles sales tax and GST itself, then pays out to an Indian bank account.
+// - Razorpay: Indian gateway with UPI, cards and netbanking. Best for Indian buyers; the seller
+//   handles GST, and taking foreign cards needs Razorpay's international payments switched on.
+// Set BILLING_PROVIDER to pick one when keys for both exist. Stripe stays as a fallback.
 export const billingProvider = () => {
   const explicit = (process.env.BILLING_PROVIDER || '').toLowerCase();
   if (explicit) return explicit;
   if (process.env.DODO_PAYMENTS_API_KEY) return 'dodo';
+  if (process.env.RAZORPAY_KEY_ID) return 'razorpay';
   if (process.env.STRIPE_SECRET_KEY) return 'stripe';
   return 'none';
 };
@@ -13,9 +18,78 @@ export const billingProvider = () => {
 export const billingEnabled = () => {
   const provider = billingProvider();
   if (provider === 'dodo') return Boolean(process.env.DODO_PAYMENTS_API_KEY && process.env.DODO_PRODUCT_ID);
+  if (provider === 'razorpay') return Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET && razorpayAmount());
   if (provider === 'stripe') return Boolean(process.env.STRIPE_SECRET_KEY);
   return false;
 };
+
+export const billingMode = () => {
+  const provider = billingProvider();
+  if (provider === 'dodo') return dodoMode();
+  if (provider === 'razorpay') return String(process.env.RAZORPAY_KEY_ID || '').startsWith('rzp_live_') ? 'live' : 'test';
+  return null;
+};
+
+// ---- Razorpay (Payment Links: a hosted page, so the app ships no payment script) ----
+// RAZORPAY_AMOUNT is the price in the smallest unit of RAZORPAY_CURRENCY (paise for INR, cents for USD).
+const razorpayAmount = () => { const value = Number(process.env.RAZORPAY_AMOUNT); return Number.isInteger(value) && value > 0 ? value : 0; };
+const razorpayCurrency = () => (process.env.RAZORPAY_CURRENCY || 'INR').toUpperCase();
+const razorpayBase = () => (process.env.RAZORPAY_API_BASE || 'https://api.razorpay.com').replace(/\/$/, '');
+const razorpayHeaders = () => ({
+  Authorization: `Basic ${Buffer.from(`${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`).toString('base64')}`,
+  'Content-Type': 'application/json'
+});
+
+async function razorpayCheckout(user, appUrl) {
+  const base = String(appUrl).replace(/\/$/, '');
+  const response = await fetch(`${razorpayBase()}/v1/payment_links`, {
+    method: 'POST',
+    headers: razorpayHeaders(),
+    body: JSON.stringify({
+      amount: razorpayAmount(),
+      currency: razorpayCurrency(),
+      accept_partial: false,
+      description: 'Readimentary Pro Lifetime',
+      customer: { email: user.email },
+      notify: { sms: false, email: false },
+      reminder_enable: false,
+      notes: { user_id: user.id, app: 'readimentary', plan: 'pro_lifetime' },
+      // Razorpay adds razorpay_payment_link_id and the rest to this address on the way back.
+      callback_url: `${base}/`,
+      callback_method: 'get'
+    })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.short_url) throw new Error(data.error?.description || 'Razorpay checkout could not be created.');
+  return data.short_url;
+}
+
+// A Razorpay payment link unlocks Pro only when it is paid in full, at the configured price,
+// and was created by this app for Pro.
+export function isProRazorpayLink(link) {
+  if (!link || link.status !== 'paid') return false;
+  if (link.notes?.app !== 'readimentary' || link.notes?.plan !== 'pro_lifetime') return false;
+  const paid = Number(link.amount_paid ?? link.amount);
+  return paid >= razorpayAmount() && String(link.currency || '').toUpperCase() === razorpayCurrency();
+}
+
+// Looks the link up with the secret key, so the browser's word for it is never trusted.
+export async function fetchRazorpayLink(linkId) {
+  if (!/^plink_[A-Za-z0-9]{6,40}$/.test(String(linkId || ''))) return null;
+  const response = await fetch(`${razorpayBase()}/v1/payment_links/${encodeURIComponent(linkId)}`, { headers: razorpayHeaders() });
+  if (response.status === 400 || response.status === 404) return null;
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) throw new Error('Razorpay lookup failed.');
+  return data;
+}
+
+// Razorpay signs the raw webhook body with HMAC-SHA256 (hex) using the webhook secret.
+export function verifyRazorpayWebhook(rawBody, signature, secret) {
+  if (!signature || !secret) return false;
+  const expected = Buffer.from(crypto.createHmac('sha256', secret).update(rawBody).digest('hex'));
+  const actual = Buffer.from(String(signature));
+  return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
+}
 
 // Test mode unless DODO_PAYMENTS_ENVIRONMENT=live_mode. DODO_API_BASE overrides both (used by local tests).
 export const dodoMode = () => (String(process.env.DODO_PAYMENTS_ENVIRONMENT || '').toLowerCase().startsWith('live') ? 'live' : 'test');
@@ -85,7 +159,9 @@ export async function fetchDodoPayment(paymentId) {
 export async function createCheckout(user, appUrl) {
   const provider = billingProvider();
   if (!billingEnabled()) throw Object.assign(new Error('Checkout is not configured yet.'), { code: 'BILLING_NOT_CONFIGURED', status: 503 });
-  return provider === 'dodo' ? dodoCheckout(user, appUrl) : stripeCheckout(user, appUrl);
+  if (provider === 'dodo') return dodoCheckout(user, appUrl);
+  if (provider === 'razorpay') return razorpayCheckout(user, appUrl);
+  return stripeCheckout(user, appUrl);
 }
 
 // Standard Webhooks verification (used by Dodo Payments): sign `${id}.${timestamp}.${body}`
