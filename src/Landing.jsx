@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { savePendingUpgrade, clearPendingUpgrade } from './lib/pendingUpgrade';
 import { ArrowRight, Check, Gauge, Pause, Play, RotateCcw, Swords, Mic, Keyboard, X } from './components/icons';
-import { PLANS, isPro } from './lib/plans';
+import { PLANS, LIMITS_SUMMARY, isPro } from './lib/plans';
+import TermsPage from './components/site/TermsPage';
 import Crew from './components/Crew';
 import SiteNav from './components/site/SiteNav';
 import SiteFooter from './components/site/SiteFooter';
@@ -16,7 +17,8 @@ const FAQ = [
   ['Do my PDFs get uploaded?', 'No. Readimentary opens the file in your browser and keeps it there. Your account only stores your reading progress and settings.'],
   ['What kind of PDFs work?', 'Any PDF with real text in it: books, papers, reports, notes. A scan that is only pictures of pages has no words to read.'],
   ['How fast can I read with it?', 'Most people start around 250 to 350 words a minute and build up from there. The reader goes up to 900, and you can change the pace at any time.'],
-  ['What does Pro add?', 'Free keeps one book in your library at a time. Pro removes that limit for a single payment, with no subscription.'],
+  ['What does Pro add?', 'Free keeps one book in your library at a time. Pro holds up to 1,000 books and 5 GB on up to 5 devices, for a single payment with no subscription.'],
+  ['Are there any limits?', `${LIMITS_SUMMARY} The full list is on the Terms and limits page.`],
   ['Is the reading battle free?', 'Yes. Anyone can play without an account. Sign up only if you want your score on the weekly board.'],
   ['How does speaking an answer work?', 'The first time you pick speaking, a speech model (about 65 MB) downloads once and then runs on your device. Your voice is never sent anywhere.']
 ];
@@ -94,7 +96,7 @@ function BattleTeaser({ onOpen }) {
   );
 }
 
-function Pricing({ user, onChoose }) {
+function Pricing({ user, onChoose, onTerms }) {
   const plans = [
     { ...PLANS.free, key: 'free', cta: user ? 'Open your library' : 'Start reading free', note: 'No card needed.' },
     { ...PLANS.pro, key: 'pro', featured: true, cta: isPro(user) ? 'Pro is active' : `Get Pro for ${PLANS.pro.price}`, note: 'One payment. Yours to keep.' }
@@ -122,7 +124,8 @@ function Pricing({ user, onChoose }) {
           </article>
         ))}
       </div>
-      <p className="mt-6 text-center text-[13px] text-faint">Taxes are calculated at checkout.</p>
+      <p className="mt-6 mx-auto max-w-2xl text-center text-[13px] leading-relaxed text-muted">{LIMITS_SUMMARY} <button type="button" onClick={onTerms} className="underline underline-offset-4 hover:text-ink">See all limits</button></p>
+      <p className="mt-2 text-center text-[13px] text-faint">Taxes are calculated at checkout.</p>
     </Section>
   );
 }
@@ -199,7 +202,9 @@ export default function Landing({ page = 'home', onNavigate = () => {}, onEnter 
       <SiteNav page={page} user={user} onHome={goHome} onSection={goSection} onBattle={() => goBattle()} onPrimary={primary} onSignIn={() => openSignup()} />
 
       <main className="flex-1">
-        {page === 'battle' ? (
+        {page === 'terms' ? (
+          <TermsPage />
+        ) : page === 'battle' ? (
           <BattlePage user={user} onStart={primary} onSignup={openSignup} testRequestKey={testKey} challengeRequestKey={challengeKey} />
         ) : (
           <>
@@ -238,14 +243,14 @@ export default function Landing({ page = 'home', onNavigate = () => {}, onEnter 
             <HowItWorks />
             <BattleTeaser onOpen={(test) => goBattle(test, !test)} />
             <ReadingMath />
-            <Pricing user={user} onChoose={choosePlan} />
+            <Pricing user={user} onChoose={choosePlan} onTerms={() => onNavigate('terms')} />
             <Faq items={FAQ} />
             <FinalCta user={user} onStart={primary} onTest={() => goBattle(true)} />
           </>
         )}
       </main>
 
-      <SiteFooter user={user} onSection={goSection} onBattle={() => goBattle()} onSignIn={() => openSignup()} />
+      <SiteFooter user={user} onSection={goSection} onBattle={() => goBattle()} onSignIn={() => openSignup()} onTerms={() => onNavigate('terms')} />
 
       {!user && page === 'home' && (
         <div className={`md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-line bg-canvas/95 backdrop-blur-md px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-transform duration-300 ${pastHero && !showLogin ? 'translate-y-0' : 'translate-y-full'}`}>

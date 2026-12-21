@@ -1,7 +1,7 @@
 import React from 'react';
 import { BrandLockup } from '../BrandMark';
 
-export default function SiteFooter({ onSection, onBattle, onSignIn, user }) {
+export default function SiteFooter({ onSection, onBattle, onSignIn, onTerms, user }) {
   const link = 'text-left text-[14px] text-muted hover:text-ink transition-colors';
   return (
     <footer className="border-t border-line">
@@ -23,6 +23,7 @@ export default function SiteFooter({ onSection, onBattle, onSignIn, user }) {
           <h3 className="eyebrow">Support</h3>
           <div className="mt-3 flex flex-col gap-2.5">
             <button type="button" className={link} onClick={() => onSection('faq')}>FAQ</button>
+            <button type="button" className={link} onClick={onTerms}>Terms and limits</button>
             <a className={link} href="mailto:support@readimentary.app">support@readimentary.app</a>
           </div>
         </div>

@@ -9,7 +9,7 @@ import UpgradeModal from './components/app/UpgradeModal';
 import { api } from './lib/apiClient';
 import { hasPendingClaim } from './lib/battleClaim';
 import { takePendingUpgrade } from './lib/pendingUpgrade';
-import { FREE_BOOK_LIMIT, isServerAccount } from './lib/plans';
+import { FREE_BOOK_LIMIT, LIMITS, isServerAccount } from './lib/plans';
 import { ensurePdfJsLoaded } from './lib/pdfEngine';
 import { parsePdfProgressively } from './lib/progressivePdfParser';
 import { savePdfBlob, loadPdfBlob, deletePdfBlob } from './lib/pdfBlobStore';
@@ -26,7 +26,11 @@ import {
 
 export default function App() {
   // A shared battle link, old or new, opens the battle page.
-  const [screen, setScreen] = useState(() => (typeof window !== 'undefined' && (window.location.pathname.startsWith('/battle') || new URLSearchParams(window.location.search).has('battle')) ? 'battle' : 'home'));
+  const [screen, setScreen] = useState(() => {
+    if (typeof window === 'undefined') return 'home';
+    if (window.location.pathname.startsWith('/battle') || new URLSearchParams(window.location.search).has('battle')) return 'battle';
+    return window.location.pathname.startsWith('/terms') ? 'terms' : 'home';
+  });
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [library, setLibrary] = useState([]);
   const [currentBook, setCurrentBook] = useState(null);
@@ -89,6 +93,7 @@ export default function App() {
   };
 
   const pathFor = (nextScreen) => {
+    if (nextScreen === 'terms') return '/terms';
     if (nextScreen !== 'battle') return '/';
     const battle = new URLSearchParams(window.location.search).get('battle');
     return `/battle${battle ? `?battle=${encodeURIComponent(battle)}` : ''}`;
@@ -118,7 +123,9 @@ export default function App() {
     // Keep a shared reading-battle link in the address bar so a refresh rejoins it.
     // Old links (/?battle=CODE) move to the battle page's own address.
     const onBattle = window.location.pathname.startsWith('/battle') || new URLSearchParams(window.location.search).has('battle');
-    window.history.replaceState({ screen: onBattle ? 'battle' : 'home' }, '', onBattle ? pathFor('battle') : '/');
+    const onTerms = window.location.pathname.startsWith('/terms');
+    const start = onBattle ? 'battle' : onTerms ? 'terms' : 'home';
+    window.history.replaceState({ screen: start }, '', start === 'home' ? '/' : pathFor(start));
   }, []);
 
   const openUpgrade = (reason = '') => setUpgradeState({ open: true, reason });
@@ -169,7 +176,7 @@ export default function App() {
             return;
           }
           if (checkoutResult === 'success') {
-            if (serverUser.isPaid) { setNotice('Pro is active. Your library is now unlimited.'); return; }
+            if (serverUser.isPaid) { setNotice('Pro is active. Your library now holds up to 1,000 books.'); return; }
             if (attempts === 0) setNotice('We are still confirming your payment. Pro switches on as soon as it clears; refresh in a minute.');
           } else return;
         } catch {
@@ -193,7 +200,7 @@ export default function App() {
     const onPopState = (event) => {
       const nextScreen = event.state?.screen;
       if (!nextScreen) return;
-      if (nextScreen !== 'home' && nextScreen !== 'battle' && !user) {
+      if (nextScreen !== 'home' && nextScreen !== 'battle' && nextScreen !== 'terms' && !user) {
         setScreen('home');
         setLoginRequestKey((key) => key + 1);
         return;
@@ -210,6 +217,10 @@ export default function App() {
     const defaultTitle = 'Readimentary';
     if (screen === 'battle') {
       document.title = 'Readimentary | Reading battle';
+      return;
+    }
+    if (screen === 'terms') {
+      document.title = 'Readimentary | Terms and limits';
       return;
     }
     if (screen === 'home') {
@@ -340,6 +351,11 @@ export default function App() {
     }
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > LIMITS.maxFileMb * 1024 * 1024) {
+      if (e.target) e.target.value = '';
+      setAuthError(`That PDF is ${Math.ceil(file.size / (1024 * 1024))} MB. Each PDF can be up to ${LIMITS.maxFileMb} MB.`);
+      return;
+    }
     const bookId = crypto.randomUUID?.() || Date.now().toString();
     const title = file.name.replace(/\.pdf$/i, '');
     if (isServerAccount(user)) {
@@ -347,7 +363,9 @@ export default function App() {
         await api.registerBook({ id: bookId, title });
       } catch (err) {
         if (e.target) e.target.value = '';
-        if (err.code === 'PAYMENT_REQUIRED') {
+        if (err.code === 'BOOK_LIMIT') {
+          setAuthError(err.message);
+        } else if (err.code === 'PAYMENT_REQUIRED') {
           openUpgrade(`The free plan holds ${FREE_BOOK_LIMIT} book at a time. Go Pro to keep your whole library here.`);
         } else {
           setAuthError(err.message || 'The book could not be added.');
@@ -561,7 +579,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-canvas text-ink font-sans selection:bg-accent/30 flex flex-col relative">
-      {(screen === 'home' || screen === 'battle') && (
+      {(screen === 'home' || screen === 'battle' || screen === 'terms') && (
         <div
           id="landing-scroll-container"
           className={`fixed inset-0 z-[100] overflow-y-auto transition-opacity duration-400 ${isTransitioning ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X, ArrowRight } from '../icons';
 import { api } from '../../lib/apiClient';
+import { LIMITS_SUMMARY } from '../../lib/plans';
 
 const copy = {
   score: ['Save your score', 'Create a free account and your score goes on this week\'s board. No card needed.'],
@@ -80,6 +81,7 @@ export default function AuthModal({ open, reason = '', onClose, authProviders, a
 
         {authError && <p role="alert" className="mt-4 text-[13px] text-negative">{authError}</p>}
         {notice && <p role="status" className="mt-4 text-[13px] text-muted">{notice}</p>}
+        <p className="mt-5 pt-4 border-t border-line text-[12px] leading-relaxed text-faint">{LIMITS_SUMMARY} By continuing you agree to the <a href="/terms" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-ink">Terms and limits</a>.</p>
       </div>
     </div>
   );

@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { URL, URLSearchParams } from 'node:url';
 import {
   ensureSchema, publicUser, getUserById, getUserByEmail, createEmailUser, findOrCreateOAuthUser,
-  FREE_BOOK_LIMIT, listBooks, reserveBook, updateBook, deleteBook, markUserPaid, recordWebhookEvent
+  FREE_BOOK_LIMIT, PRO_BOOK_LIMIT, listBooks, reserveBook, updateBook, deleteBook, markUserPaid, recordWebhookEvent
 } from './database.mjs';
 import { dialect, query } from './db.mjs';
 import { hashPassword, signJwt, verifyJwt, verifyPassword, verifyStripeSignature } from './security.mjs';
@@ -116,7 +116,10 @@ export async function handle(req, res) {
       const user = await requireUser(req, res); if (!user) return;
       const body = await readJson(req);
       const id = body.id || crypto.randomUUID();
-      if (!(await reserveBook(user.id, { id, title: body.title, totalPages: body.totalPages }))) return fail(res, 402, 'PAYMENT_REQUIRED', 'The free plan holds one book at a time. Upgrade to Pro for an unlimited library.');
+      if (!(await reserveBook(user.id, { id, title: body.title, totalPages: body.totalPages }))) {
+        if (Number(user.is_paid)) return fail(res, 409, 'BOOK_LIMIT', `Pro holds up to ${PRO_BOOK_LIMIT.toLocaleString('en-US')} books. Remove a book to add another.`);
+        return fail(res, 402, 'PAYMENT_REQUIRED', 'The free plan holds one book at a time. Upgrade to Pro for up to 1,000 books.');
+      }
       return send(res, 201, { book: { id, title: body.title, status: 'processing' } });
     }
     if (method === 'PATCH' && pathname.startsWith('/api/books/')) { const user = await requireUser(req, res); if (!user) return; await updateBook(user.id, pathname.split('/').pop(), await readJson(req)); return send(res, 200, { ok: true }); }

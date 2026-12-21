@@ -3,6 +3,8 @@ import { query, one, dialect } from './db.mjs';
 import { useStoredSessionSecret } from './security.mjs';
 
 export const FREE_BOOK_LIMIT = 1;
+// Pro fair-use cap, shown in the terms. Keep in sync with src/lib/plans.js.
+export const PRO_BOOK_LIMIT = 1000;
 
 const schema = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -85,11 +87,11 @@ export async function reserveBook(userId, { id, title, totalPages }) {
   const rows = await query(
     `INSERT INTO books (id,user_id,title,status,total_pages,created_at)
      SELECT $1,$2,$3,'processing',$4,$5
-     WHERE (SELECT is_paid FROM users WHERE id = $2) = 1
-        OR (SELECT COUNT(*) FROM books WHERE user_id = $2) < $6
+     WHERE (SELECT COUNT(*) FROM books WHERE user_id = $2)
+         < CASE WHEN (SELECT is_paid FROM users WHERE id = $2) = 1 THEN $7 ELSE $6 END
      ON CONFLICT (id) DO NOTHING
      RETURNING id`,
-    [id, userId, title || 'Untitled', totalPages || 0, Date.now(), FREE_BOOK_LIMIT]
+    [id, userId, title || 'Untitled', totalPages || 0, Date.now(), FREE_BOOK_LIMIT, PRO_BOOK_LIMIT]
   );
   return rows.length > 0;
 }
