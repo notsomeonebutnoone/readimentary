@@ -3,6 +3,7 @@ import { BrandLockup } from '../BrandMark';
 import { ArrowRight, Menu, X } from '../icons';
 import { PLANS } from '../../lib/plans';
 import { getScrollContainer } from './motion';
+import ThemeSwitch from './ThemeSwitch';
 
 const sections = [
   { id: 'features', label: 'How it works' },
@@ -49,7 +50,7 @@ export default function SiteNav({ page, user, onHome, onSection, onBattle, onPri
 
   return (
     <div className="sticky top-0 z-50">
-      <div className={`overflow-hidden bg-[#0b0b0c] text-white transition-[height] duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] ${offerVisible ? 'h-10' : 'h-0'}`}>
+      <div className={`overflow-hidden bg-solid text-solid-ink transition-[height] duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] ${offerVisible ? 'h-10' : 'h-0'}`}>
         <button type="button" onClick={onPricing} className="w-full h-10 px-4 flex items-center justify-center gap-2.5 text-[13px] sm:text-[13.5px]">
           <span className="badge-dot" aria-hidden="true" />
           <span className="truncate">Pro Lifetime: pay <span className="font-semibold text-accent">{PLANS.lifetime.price}</span> once, every update included</span>
@@ -63,7 +64,7 @@ export default function SiteNav({ page, user, onHome, onSection, onBattle, onPri
           </button>
 
           <div ref={panelRef} className="absolute top-1/2 -translate-y-1/2 right-4 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 z-10">
-            <div className={`relative rounded-[18px] bg-[#0b0b0c] p-1.5 flex items-center gap-1 shadow-[0_10px_30px_-10px_rgb(0_0_0/0.55),inset_0_1px_0_rgb(255_255_255/0.08)] transition-[width] duration-300`}>
+            <div className={`relative rounded-[18px] bg-solid p-1.5 flex items-center gap-1 shadow-[0_10px_30px_-10px_rgb(0_0_0/0.55),inset_0_1px_0_rgb(255_255_255/0.08)] transition-[width] duration-300`}>
               <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-haspopup="true"
                 className="h-9 pl-3 pr-3.5 inline-flex items-center gap-2 rounded-xl text-[14px] font-medium text-white hover:bg-white/10 transition-colors">
                 {open ? <X size={16} /> : <Menu size={16} />} Menu
@@ -73,16 +74,20 @@ export default function SiteNav({ page, user, onHome, onSection, onBattle, onPri
               </button>
             </div>
             {open && (
-              <div className="animate-slide-down absolute right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 top-[calc(100%+8px)] w-[min(20rem,calc(100vw-2rem))] rounded-[22px] bg-white/85 backdrop-blur-2xl p-3 shadow-[0_30px_70px_-20px_rgb(0_0_0/0.35),0_0_0_1px_rgb(0_0_0/0.06)]" role="menu">
+              <div className="animate-slide-down absolute right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 top-[calc(100%+8px)] w-[min(20rem,calc(100vw-2rem))] rounded-[22px] bg-surface/85 backdrop-blur-2xl p-3 shadow-[0_30px_70px_-20px_rgb(0_0_0/0.35),0_0_0_1px_rgb(0_0_0/0.06)]" role="menu">
                 <p className="px-3 pt-1 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">Menu</p>
                 {menuItems.map((item, index) => (
                   <button key={item.label} type="button" role="menuitem" onClick={go(item.run)}
-                    className="animate-rise w-full h-10 px-3 flex items-center justify-between rounded-xl text-[17px] font-medium tracking-[-0.02em] text-ink hover:bg-black/[0.04] transition-colors"
+                    className="animate-rise w-full h-10 px-3 flex items-center justify-between rounded-xl text-[17px] font-medium tracking-[-0.02em] text-ink hover:bg-raised transition-colors"
                     style={{ animationDelay: `${40 + index * 35}ms`, animationDuration: '600ms' }}>
                     {item.label}
                     <ArrowRight size={16} className="text-faint" />
                   </button>
                 ))}
+                <div className="mt-2 pt-3 border-t border-line flex items-center justify-between gap-3 px-1">
+                  <span className="text-[13px] text-muted">Look</span>
+                  <ThemeSwitch labels />
+                </div>
                 <div className="mt-2 pt-3 border-t border-line flex items-center justify-between gap-3 px-1">
                   <span className="text-[13px] text-muted">From {PLANS.yearly.price} a year</span>
                   <button type="button" onClick={go(onPricing)} className="btn btn-primary btn-sm">See pricing</button>
@@ -92,6 +97,7 @@ export default function SiteNav({ page, user, onHome, onSection, onBattle, onPri
           </div>
 
           <div className="ml-auto hidden md:flex items-center gap-1">
+            <ThemeSwitch className="mr-2" />
             <button type="button" onClick={go(onBattle)} className={`h-9 px-3 rounded-lg text-[14px] transition-colors ${page === 'battle' ? 'text-ink' : 'text-ink-2 hover:text-ink'}`} aria-current={page === 'battle' ? 'page' : undefined}>Battle</button>
             <button type="button" onClick={go(() => onSection('pricing'))} className="h-9 px-3 rounded-lg text-[14px] text-ink-2 hover:text-ink transition-colors">Pricing</button>
             {!user && <button type="button" onClick={go(onSignIn)} className="h-9 px-3 rounded-lg text-[14px] text-ink-2 hover:text-ink transition-colors">Sign in</button>}

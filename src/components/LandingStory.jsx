@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Plus } from './icons';
+import { Check, MagnifyingGlass as Search, Pause, Play, Plus } from './icons';
 import { Reveal } from './site/motion';
 
 // Lower landing page sections. One idea per block, greyscale, amber only where the eye lands.
@@ -52,39 +52,61 @@ const chapters = [
   { title: 'Practice', words: 4930 }
 ];
 
-const ImportDemo = () => (
-  <Demo label="field-notes.pdf · 214 pages · 12 chapters">
-    <ul className="-my-1">
-      {chapters.map((chapter, index) => (
-        <li key={chapter.title} className="h-11 grid grid-cols-[1.5rem_minmax(0,1fr)_auto_auto] items-center gap-3 text-[14px]">
-          <span className="text-faint tabular">{index + 1}</span>
-          <span className="truncate text-ink-2">{chapter.title}</span>
-          <span className="text-muted tabular">{chapter.words.toLocaleString('en-US')}<span className="hidden sm:inline"> words</span></span>
-          <span className={`h-2 w-2 rounded-full ${index < 3 ? 'bg-positive' : 'bg-line-strong'}`} aria-label={index < 3 ? 'Ready' : 'Loading'} />
-        </li>
-      ))}
-    </ul>
-    <p className="mt-3 text-[13px] text-faint">Chapter 1 is ready while the rest finishes.</p>
-  </Demo>
-);
+const ImportDemo = () => {
+  const [picked, setPicked] = useState(0);
+  const [ready, setReady] = useState(3);
+  useEffect(() => {
+    if (ready >= chapters.length) return undefined;
+    const timer = setTimeout(() => setReady((value) => value + 1), 1400);
+    return () => clearTimeout(timer);
+  }, [ready]);
+  const chapter = chapters[picked];
+  return (
+    <Demo label="field-notes.pdf · 214 pages · 12 chapters">
+      <ul className="-my-1">
+        {chapters.map((item, index) => (
+          <li key={item.title}>
+            <button type="button" onClick={() => setPicked(index)} aria-pressed={picked === index}
+              className={`w-full h-11 -mx-2 px-2 rounded-lg grid grid-cols-[1.5rem_minmax(0,1fr)_auto_auto] items-center gap-3 text-[14px] text-left transition-colors ${picked === index ? 'bg-raised' : 'hover:bg-raised/60'}`}>
+              <span className="text-faint tabular">{index + 1}</span>
+              <span className={`truncate ${picked === index ? 'text-ink font-medium' : 'text-ink-2'}`}>{item.title}</span>
+              <span className="text-muted tabular">{item.words.toLocaleString('en-US')}<span className="hidden sm:inline"> words</span></span>
+              <span className={`h-2 w-2 rounded-full transition-colors duration-500 ${index < ready ? 'bg-positive' : 'bg-line-strong animate-pulse'}`} aria-label={index < ready ? 'Ready' : 'Loading'} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-[13px] text-faint">{picked < ready ? `${chapter.title} is ready. About ${Math.round(chapter.words / 400)} minutes at 400 WPM.` : `${chapter.title} is still loading. Chapter 1 is ready now.`}</p>
+    </Demo>
+  );
+};
 
 const focusWords = ['Every', 'word', 'lands', 'in', 'the', 'same', 'place,', 'so', 'your', 'eyes', 'can', 'stay', 'still', 'and', 'your', 'mind', 'can', 'move.'];
 
 const FocusDemo = () => {
   const [index, setIndex] = useState(0);
+  const [wpm, setWpm] = useState(180);
+  const [playing, setPlaying] = useState(true);
   useEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
-    const timer = setInterval(() => setIndex((value) => (value + 1) % focusWords.length), 340);
+    if (!playing || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const timer = setInterval(() => setIndex((value) => (value + 1) % focusWords.length), 60000 / wpm);
     return () => clearInterval(timer);
-  }, []);
+  }, [wpm, playing]);
   const progress = Math.round(((index + 1) / focusWords.length) * 100);
+  const fill = `${((wpm - 100) / 800) * 100}%`;
   return (
-    <Demo label="Chapter 2 · 450 WPM">
-      <div className="relative h-36 flex items-center justify-center card-inset">
-        <div className="absolute top-3 bottom-3 left-1/2 w-px bg-line-strong" aria-hidden="true" />
-        <p className="relative w-full text-[2rem] sm:text-[2.5rem] font-serif tracking-tight"><OrpWord word={focusWords[index]} /></p>
-      </div>
+    <Demo label={`Chapter 2 · ${wpm} WPM`}>
+      <button type="button" onClick={() => setPlaying((value) => !value)} aria-label={playing ? 'Pause' : 'Play'} className="relative w-full h-36 flex items-center justify-center card-inset">
+        <span className="absolute top-3 bottom-3 left-1/2 w-px bg-line-strong" aria-hidden="true" />
+        <span className="relative w-full text-[2rem] sm:text-[2.5rem] font-serif tracking-tight"><OrpWord word={focusWords[index]} /></span>
+        <span className="absolute bottom-2 right-2 w-7 h-7 rounded-full bg-surface text-ink-2 flex items-center justify-center shadow-[0_0_0_1px_var(--color-line)]">{playing ? <Pause size={12} fill /> : <Play size={12} fill />}</span>
+      </button>
       <div className="mt-4 flex items-center gap-3 text-[13px] text-muted">
+        <label htmlFor="focus-wpm" className="shrink-0">Speed</label>
+        <input id="focus-wpm" type="range" min="100" max="900" step="50" value={wpm} onChange={(event) => setWpm(Number(event.target.value))} className="range flex-1" style={{ '--fill': fill }} />
+        <span className="tabular w-16 text-right text-ink">{wpm} WPM</span>
+      </div>
+      <div className="mt-2 flex items-center gap-3 text-[13px] text-muted">
         <div className="flex-1 h-1 rounded-full bg-line overflow-hidden"><div className="h-full rounded-full bg-ink-2" style={{ width: `${progress}%` }} /></div>
         <span className="tabular w-9 text-right">{progress}%</span>
       </div>
@@ -107,27 +129,33 @@ const formatMinutes = (minutes) => {
   return rest ? `${hours}h ${rest}m` : `${hours}h`;
 };
 
-const PaceDemo = () => (
-  <Demo label="Time to finish a 6,410-word chapter">
-    <div className="space-y-3">
-      {paces.map((pace) => {
-        const minutes = 6410 / pace.wpm;
-        return (
-          <div key={pace.wpm} className="grid grid-cols-[5rem_minmax(0,1fr)_3.5rem] sm:grid-cols-[5.5rem_minmax(0,1fr)_3.5rem] items-center gap-3">
-            <div className="leading-tight">
-              <div className="text-[14px] text-ink-2">{pace.label}</div>
-              <div className="text-[12px] text-faint tabular">{pace.wpm} WPM</div>
-            </div>
-            <div className="h-6 rounded-md bg-raised overflow-hidden">
-              <div className={`h-full rounded-md ${pace.mine ? 'bg-ink-2' : 'bg-line-strong'}`} style={{ width: `${Math.round((minutes / (6410 / 250)) * 100)}%` }} />
-            </div>
-            <div className={`text-right text-[14px] tabular ${pace.mine ? 'text-ink' : 'text-muted'}`}>{formatMinutes(minutes)}</div>
-          </div>
-        );
-      })}
-    </div>
-  </Demo>
-);
+const PaceDemo = () => {
+  const [mine, setMine] = useState(1);
+  return (
+    <Demo label="Time to finish a 6,410-word chapter · tap a pace">
+      <div className="space-y-1.5">
+        {paces.map((pace, index) => {
+          const minutes = 6410 / pace.wpm;
+          const active = index === mine;
+          return (
+            <button key={pace.wpm} type="button" onClick={() => setMine(index)} aria-pressed={active}
+              className={`w-full -mx-2 px-2 py-1.5 rounded-lg grid grid-cols-[5rem_minmax(0,1fr)_3.5rem] sm:grid-cols-[5.5rem_minmax(0,1fr)_3.5rem] items-center gap-3 text-left transition-colors ${active ? 'bg-raised' : 'hover:bg-raised/60'}`}>
+              <span className="leading-tight">
+                <span className={`block text-[14px] ${active ? 'text-ink font-medium' : 'text-ink-2'}`}>{pace.label}</span>
+                <span className="block text-[12px] text-faint tabular">{pace.wpm} WPM</span>
+              </span>
+              <span className="block h-6 rounded-md bg-raised overflow-hidden">
+                <span className={`block h-full rounded-md transition-all duration-500 ${active ? 'bg-accent' : 'bg-line-strong'}`} style={{ width: `${Math.round((minutes / (6410 / 250)) * 100)}%` }} />
+              </span>
+              <span className={`text-right text-[14px] tabular ${active ? 'text-ink font-semibold' : 'text-muted'}`}>{formatMinutes(minutes)}</span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-3 text-[13px] text-faint">At {paces[mine].label.toLowerCase()} pace you save {formatMinutes(6410 / 250 - 6410 / paces[mine].wpm)} on this chapter compared with study pace.</p>
+    </Demo>
+  );
+};
 
 const week = [
   { day: 'Mon', minutes: 22 }, { day: 'Tue', minutes: 18 }, { day: 'Wed', minutes: 25 },
@@ -135,10 +163,12 @@ const week = [
 ];
 
 const TrackDemo = () => {
-  const goal = 20;
+  const [goal, setGoal] = useState(20);
+  const [day, setDay] = useState(5);
   const total = week.reduce((sum, item) => sum + item.minutes, 0);
+  const hit = week.filter((item) => item.minutes >= goal).length;
   return (
-    <Demo label="Example week · 20 minute daily goal">
+    <Demo label={`Example week · ${goal} minute daily goal`}>
       <div className="grid grid-cols-3 gap-3 mb-6">
         {[['Time read', `${total} min`], ['Words read', '51,300'], ['Average', '362 WPM']].map(([label, value]) => (
           <div key={label}>
@@ -148,12 +178,20 @@ const TrackDemo = () => {
         ))}
       </div>
       <div className="relative h-28 flex items-end gap-2 sm:gap-3">
-        <div className="absolute left-0 right-0 border-t border-dashed border-line-strong" style={{ bottom: `${(goal / 30) * 100}%` }} aria-hidden="true" />
-        {week.map((item) => (
-          <div key={item.day} className={`flex-1 rounded-[4px] ${item.minutes >= goal ? 'bg-ink-2' : 'bg-line-strong'}`} style={{ height: `${(item.minutes / 30) * 100}%` }} title={`${item.minutes} min`} />
+        <div className="absolute left-0 right-0 border-t border-dashed border-line-strong transition-[bottom] duration-300" style={{ bottom: `${(goal / 30) * 100}%` }} aria-hidden="true" />
+        {week.map((item, index) => (
+          <button key={item.day} type="button" onClick={() => setDay(index)} aria-pressed={day === index} aria-label={`${item.day}: ${item.minutes} minutes`}
+            className={`relative flex-1 rounded-[4px] transition-all duration-300 hover:opacity-80 ${item.minutes >= goal ? (day === index ? 'bg-accent' : 'bg-ink-2') : (day === index ? 'bg-accent/60' : 'bg-line-strong')}`} style={{ height: `${(item.minutes / 30) * 100}%` }}>
+            {day === index && <span className="absolute -top-7 left-1/2 -translate-x-1/2 px-1.5 h-5 rounded-md bg-ink text-canvas text-[11px] leading-5 whitespace-nowrap tabular animate-fade-in">{item.minutes} min</span>}
+          </button>
         ))}
       </div>
       <div className="mt-2 flex gap-2 sm:gap-3">{week.map((item) => <span key={item.day} className="flex-1 text-center text-[12px] text-faint">{item.day}</span>)}</div>
+      <div className="mt-4 flex items-center gap-3 text-[13px] text-muted">
+        <label htmlFor="track-goal" className="shrink-0">Daily goal</label>
+        <input id="track-goal" type="range" min="5" max="30" step="5" value={goal} onChange={(event) => setGoal(Number(event.target.value))} className="range flex-1" style={{ '--fill': `${((goal - 5) / 25) * 100}%` }} />
+        <span className="tabular w-24 text-right text-ink">{hit} of 7 days</span>
+      </div>
     </Demo>
   );
 };
@@ -168,12 +206,12 @@ const steps = [
 export function HowItWorks() {
   return (
     <Section id="how">
-      <SectionHeader eyebrow="How it works" title={<>From PDF to focused reading. <span className="text-[#8d8d93]">Four steps.</span></>} />
+      <SectionHeader eyebrow="How it works" title={<>From PDF to focused reading. <span className="text-dim">Four steps.</span></>} />
       <div className="mt-10 sm:mt-12 space-y-12 sm:space-y-16">
         {steps.map((step, index) => (
           <Reveal as="article" key={step.title} className="grid lg:grid-cols-2 gap-8 lg:gap-16 items-center">
             <div className={index % 2 ? 'lg:order-2' : ''}>
-              <span className="inline-flex w-8 h-8 rounded-full bg-[#0b0b0c] text-white text-[13px] font-semibold items-center justify-center tabular">{index + 1}</span>
+              <span className="inline-flex w-8 h-8 rounded-full bg-ink text-canvas text-[13px] font-semibold items-center justify-center tabular">{index + 1}</span>
               <h3 className="mt-4 text-[1.7rem] sm:text-[2.1rem] font-semibold tracking-[-0.035em] leading-tight text-ink">{step.title}</h3>
               <p className="mt-3 max-w-md text-[16px] leading-relaxed text-muted">{step.text}</p>
               <ul className="mt-5 flex flex-wrap gap-2">
@@ -198,31 +236,41 @@ const materials = [
 ];
 
 export function ReadingMath() {
-  const [active, setActive] = useState(1);
-  const pace = paces[active];
+  const [wpm, setWpm] = useState(400);
+  const active = paces.findIndex((item) => item.wpm === wpm);
+  const novelSaved = 90000 / 250 - 90000 / wpm;
   return (
     <Section id="math">
       <div className="grid lg:grid-cols-[1fr_1.1fr] gap-10 lg:gap-16 items-start">
         <div>
-          <SectionHeader eyebrow="The math" title="What a faster pace gives back." text="Pick a pace to see how long common reads take." />
+          <SectionHeader eyebrow="The math" title="What a faster pace gives back." text="Pick a pace, or drag to your own, and see how long common reads take." />
           <div role="tablist" aria-label="Reading pace" className="mt-6 inline-flex flex-wrap gap-1 rounded-xl bg-surface p-1 border border-line">
             {paces.map((item, index) => (
-              <button key={item.wpm} type="button" role="tab" aria-selected={index === active} onClick={() => setActive(index)}
-                className={`h-9 px-3 sm:px-3.5 rounded-lg text-[14px] transition-colors ${index === active ? 'bg-[#0b0b0c] text-white' : 'text-muted hover:text-ink'}`}>
-                {item.label} <span className={`tabular ${index === active ? 'text-white/55' : 'text-faint'}`}>{item.wpm}</span>
+              <button key={item.wpm} type="button" role="tab" aria-selected={index === active} onClick={() => setWpm(item.wpm)}
+                className={`h-9 px-3 sm:px-3.5 rounded-lg text-[14px] transition-colors ${index === active ? 'bg-ink text-canvas' : 'text-muted hover:text-ink'}`}>
+                {item.label} <span className={`tabular ${index === active ? 'opacity-60' : 'text-faint'}`}>{item.wpm}</span>
               </button>
             ))}
+          </div>
+          <div className="mt-5 max-w-md">
+            <div className="flex items-baseline justify-between text-[14px]">
+              <label htmlFor="math-wpm" className="text-muted">Your pace</label>
+              <span className="text-[22px] font-semibold tracking-[-0.03em] text-ink tabular">{wpm} <span className="text-[13px] font-normal text-muted">WPM</span></span>
+            </div>
+            <input id="math-wpm" type="range" min="150" max="900" step="25" value={wpm} onChange={(event) => setWpm(Number(event.target.value))} className="range mt-2" style={{ '--fill': `${((wpm - 150) / 750) * 100}%` }} />
+            <p className="mt-3 text-[14px] text-muted">{novelSaved > 1 ? <>Against study pace, that's <span className="font-semibold text-ink tabular">{formatMinutes(novelSaved)}</span> back on a single novel.</> : 'Study pace: slow and careful, for dense pages.'}</p>
           </div>
         </div>
         <Reveal delay={120} role="tabpanel" className="card overflow-hidden">
           <div className="h-11 grid grid-cols-[minmax(0,1fr)_auto_5.5rem] sm:grid-cols-[minmax(0,1fr)_auto_6.5rem] gap-4 px-4 sm:px-5 items-center border-b border-line text-[13px] text-muted">
-            <span>Material</span><span className="text-right">Words</span><span className="text-right tabular">At {pace.wpm} WPM</span>
+            <span>Material</span><span className="text-right">Words</span><span className="text-right tabular">At {wpm} WPM</span>
           </div>
           {materials.map((item) => (
-            <div key={item.name} className="h-12 grid grid-cols-[minmax(0,1fr)_auto_5.5rem] sm:grid-cols-[minmax(0,1fr)_auto_6.5rem] gap-4 px-4 sm:px-5 items-center border-b border-line last:border-b-0 text-[14px]">
+            <div key={item.name} className="relative h-12 grid grid-cols-[minmax(0,1fr)_auto_5.5rem] sm:grid-cols-[minmax(0,1fr)_auto_6.5rem] gap-4 px-4 sm:px-5 items-center border-b border-line last:border-b-0 text-[14px] transition-colors hover:bg-raised">
+              <span className="absolute left-0 bottom-0 h-[2px] bg-accent/70 transition-[width] duration-500" style={{ width: `${Math.min(100, (item.words / wpm) / (90000 / 150) * 100)}%` }} aria-hidden="true" />
               <span className="text-ink-2 truncate">{item.name}</span>
               <span className="text-right text-muted tabular">{item.words.toLocaleString('en-US')}</span>
-              <span className="text-right text-ink tabular">{formatMinutes(item.words / pace.wpm)}</span>
+              <span className="text-right text-ink tabular">{formatMinutes(item.words / wpm)}</span>
             </div>
           ))}
         </Reveal>
@@ -233,22 +281,30 @@ export function ReadingMath() {
 
 export function Faq({ items }) {
   const [open, setOpen] = useState(0);
+  const [query, setQuery] = useState('');
+  const needle = query.trim().toLowerCase();
+  const shown = needle ? items.filter(([q, a]) => `${q} ${a}`.toLowerCase().includes(needle)) : items;
   return (
     <Section id="faq">
       <div className="grid lg:grid-cols-[1fr_1.5fr] gap-10 lg:gap-16">
         <div>
           <SectionHeader eyebrow="FAQ" title="Questions, answered." />
+          <Reveal delay={80} className="mt-6 relative max-w-sm">
+            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-faint pointer-events-none" />
+            <input type="search" value={query} onChange={(event) => { setQuery(event.target.value); setOpen(0); }} placeholder="Search questions" aria-label="Search questions" className="field !h-11 !pl-10 !rounded-full" />
+          </Reveal>
           <Reveal delay={100}><p className="mt-4 text-[15px] text-muted">Can't find it? Email <a className="text-ink underline underline-offset-4" href="mailto:support@readimentary.app">support@readimentary.app</a>.</p></Reveal>
         </div>
         <Reveal delay={120} className="tray">
-          {items.map(([question, answer], index) => {
+          {shown.length === 0 && <p className="px-5 py-6 text-[15px] text-muted">Nothing matches "{query}". Try another word, or email us.</p>}
+          {shown.map(([question, answer], index) => {
             const isOpen = open === index;
             return (
-              <div key={question} className={`rounded-[20px] transition-colors duration-300 ${isOpen ? 'bg-white shadow-[0_0_0_1px_var(--color-line),0_8px_24px_-14px_rgb(0_0_0/0.18)]' : ''}`}>
+              <div key={question} className={`rounded-[20px] transition-colors duration-300 ${isOpen ? 'bg-surface shadow-[0_0_0_1px_var(--color-line),0_8px_24px_-14px_rgb(0_0_0/0.18)]' : ''}`}>
                 <button type="button" onClick={() => setOpen(isOpen ? -1 : index)} aria-expanded={isOpen}
                   className="w-full min-h-14 px-5 py-4 flex items-center justify-between gap-4 text-left text-[16px] font-semibold tracking-[-0.01em] text-ink">
                   {question}
-                  <span className={`shrink-0 w-7 h-7 rounded-full flex items-center justify-center transition-all duration-300 ${isOpen ? 'bg-[#0b0b0c] text-white rotate-45' : 'bg-white text-ink-2 shadow-[0_0_0_1px_var(--color-line)]'}`} aria-hidden="true"><Plus size={14} /></span>
+                  <span className={`shrink-0 w-7 h-7 rounded-full flex items-center justify-center transition-all duration-300 ${isOpen ? 'bg-ink text-canvas rotate-45' : 'bg-surface text-ink-2 shadow-[0_0_0_1px_var(--color-line)]'}`} aria-hidden="true"><Plus size={14} /></span>
                 </button>
                 <div className={`grid transition-[grid-template-rows] duration-400 ease-[cubic-bezier(0.23,1,0.32,1)] ${isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
                   <div className="overflow-hidden">

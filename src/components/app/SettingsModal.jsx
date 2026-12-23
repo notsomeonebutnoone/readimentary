@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { Check, X } from '../icons';
+import ThemeSwitch from '../site/ThemeSwitch';
 
 export default function SettingsModal({
   showSettings,
@@ -29,6 +30,11 @@ export default function SettingsModal({
         </div>
 
         <div className="mt-6 space-y-6">
+          <div>
+            <span className="label">Look</span>
+            <ThemeSwitch labels className="w-full [&>button]:w-full" />
+            <p className="mt-2 text-[12.5px] text-faint">Night is warm and dim, for reading late.</p>
+          </div>
           <fieldset>
             <legend className="label">Typeface</legend>
             <div className="grid gap-2">

@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Robot, RobotHead, ROBOT_KINDS } from '../Robots';
-import { ArrowRight, Gauge, Lightning, LockKey, Swords, BookOpenText } from '../icons';
-import { clamp01, easeInOut, lerp, prefersReducedMotion, useScrollProgress } from './motion';
+import { ArrowRight, Gauge, HandTap, Lightning, LockKey, Swords, BookOpenText } from '../icons';
+import { clamp01, easeInOut, getScrollContainer, lerp, prefersReducedMotion, useScrollProgress } from './motion';
+import { useTheme } from '../../lib/theme';
 
 // The opening of the landing page.
 // 1. Hero: badge pills, a two-line headline with small tiles between the words, chips and buttons.
@@ -45,7 +46,7 @@ export function Hero({ user, onTest, onStart, onBattle, onPricing, onEnter }) {
         <span aria-hidden="true" className="block">
           {HEADLINE_1.map((token, index) => <React.Fragment key={token}>{index > 0 && ' '}<HeadlineWord token={token} delay={next()} /></React.Fragment>)}
         </span>
-        <span aria-hidden="true" className="block text-[#8d8d93]">
+        <span aria-hidden="true" className="block text-dim">
           {HEADLINE_2.map((token, index) => <React.Fragment key={token}>{index > 0 && ' '}<HeadlineWord token={token} delay={next()} /></React.Fragment>)}
         </span>
       </h1>
@@ -56,7 +57,7 @@ export function Hero({ user, onTest, onStart, onBattle, onPricing, onEnter }) {
 
       <ul className="mt-7 flex flex-wrap items-center justify-center gap-2.5">
         {[
-          [<span key="r" className="w-7 h-7 rounded-full bg-[#0b0b0c] flex items-center justify-center"><RobotHead kind="teal" className="w-[18px] h-[14px]" /></span>, 'Reads any text PDF'],
+          [<span key="r" className="w-7 h-7 rounded-full bg-solid flex items-center justify-center"><RobotHead kind="teal" className="w-[18px] h-[14px]" /></span>, 'Reads any text PDF'],
           [<span key="l" className="w-7 h-7 rounded-full bg-accent/15 flex items-center justify-center"><Lightning size={15} fill className="text-accent-strong" /></span>, 'Up to 900 words a minute'],
           [<span key="k" className="w-7 h-7 rounded-full bg-raised flex items-center justify-center"><LockKey size={15} className="text-ink-2" /></span>, 'Files stay on your device']
         ].map(([icon, label], index) => (
@@ -84,6 +85,21 @@ export function Hero({ user, onTest, onStart, onBattle, onPricing, onEnter }) {
 }
 
 // Sentence tokens: words and the three robot slots.
+// What each robot says when you tap it. A tap cycles through its lines.
+const ROBOT_LINES = {
+  amber: ['I find every chapter.', 'Drop a PDF on me.', 'Page one is ready already.'],
+  teal: ['I line up every word.', 'Eyes on the amber letter.', 'No more line hunting.'],
+  pink: ['I set the pace.', 'Try 450 words a minute.', 'Faster? Say the word.']
+};
+const BUBBLE = { amber: 'bg-accent text-[#0b0b0c]', teal: 'bg-[#2dd4bf] text-[#0b0b0c]', pink: 'bg-[#f472b6] text-[#0b0b0c]' };
+
+// Unread and read word colours for the manifesto, per page look.
+const WORD_TONES = {
+  light: [[196, 196, 200], [11, 11, 12]],
+  dark: [[62, 62, 68], [241, 241, 242]],
+  night: [[78, 64, 48], [239, 225, 200]]
+};
+
 const tokenize = (text) => text.split(' ').map((word) => (word.startsWith('@') ? { slot: word.slice(1) } : { word }));
 
 export function Manifesto() {
@@ -97,6 +113,28 @@ export function Manifesto() {
   const flyerRefs = useRef({});
   const [ready, setReady] = useState(false);
   const lastCursor = useRef(-1);
+  const [theme] = useTheme();
+  const tones = useRef(WORD_TONES.light);
+  const [chat, setChat] = useState({ kind: null, line: '', n: 0 });
+  const counts = useRef({ amber: 0, teal: 0, pink: 0 });
+  const atHome = useRef(true);
+
+  // A new look repaints the words in its colours.
+  useEffect(() => { tones.current = WORD_TONES[theme] || WORD_TONES.light; lastCursor.current = -1; }, [theme]);
+  useEffect(() => {
+    if (!chat.kind) return undefined;
+    const timer = setTimeout(() => setChat((value) => (value.n === chat.n ? { kind: null, line: '', n: value.n } : value)), 2400);
+    return () => clearTimeout(timer);
+  }, [chat]);
+
+  const poke = (kind) => {
+    const lines = ROBOT_LINES[kind];
+    const line = lines[counts.current[kind] % lines.length];
+    counts.current[kind] += 1;
+    const body = flyerRefs.current[kind]?.querySelector('[data-hop]');
+    if (body) { body.classList.remove('robot-hop'); void body.offsetWidth; body.classList.add('robot-hop'); }
+    setChat((value) => ({ kind, line, n: value.n + 1 }));
+  };
 
   useEffect(() => { const timer = setTimeout(() => setReady(true), 50); return () => clearTimeout(timer); }, []);
 
@@ -117,11 +155,14 @@ export function Manifesto() {
       element.style.opacity = done ? '1' : String(shown);
       element.style.filter = done ? 'none' : `blur(${(1 - shown) * 10}px)`;
       element.style.transform = done ? 'none' : `translateY(${(1 - shown) * 0.35}em)`;
-      const tone = Math.round(lerp(196, 11, dark));
-      element.style.color = `rgb(${tone}, ${tone}, ${Math.round(lerp(200, 12, dark))})`;
+      const [from, to] = tones.current;
+      element.style.color = `rgb(${Math.round(lerp(from[0], to[0], dark))}, ${Math.round(lerp(from[1], to[1], dark))}, ${Math.round(lerp(from[2], to[2], dark))})`;
     });
     lastCursor.current = cursor;
 
+    const scroller = getScrollContainer();
+    const scrolled = scroller ? scroller.scrollTop : 0;
+    let anyAway = false;
     ROBOT_KINDS.forEach((kind, robotIndex) => {
       const flyer = flyerRefs.current[kind];
       const home = homeRefs.current[kind];
@@ -132,8 +173,11 @@ export function Manifesto() {
       const t = easeInOut(arrive);
       const h = home.getBoundingClientRect();
       const g = slot.getBoundingClientRect();
-      // The robots wait at the bottom of the screen (like a sticky row) until it is their turn.
-      const homeTop = Math.max(h.top, Math.max(vh - h.height - 20, vh * 0.5));
+      // The robots start right under the buttons. As you scroll they stay put on screen (or rise
+      // into view from the bottom on a short screen) until it is their turn to fly.
+      const restTop = h.top + scrolled;
+      const homeTop = Math.max(h.top, Math.min(vh - h.height - 16, restTop));
+      if (t > 0.02) anyAway = true;
       const s1 = lerp(1, g.height / Math.max(1, h.height), t);
       const x1 = lerp(h.left, g.left + (g.width - h.width * s1) / 2, t);
       const y1 = lerp(homeTop, g.top, t);
@@ -154,21 +198,29 @@ export function Manifesto() {
       flyer.style.width = `${h.width}px`;
       flyer.style.height = `${h.height}px`;
       flyer.style.visibility = h.width > 0 ? 'visible' : 'hidden';
+      // A card opened to show its details hides its robot until it closes.
+      flyer.style.opacity = target && t >= 1 && target.closest('[aria-expanded="true"]') ? '0' : '1';
+      flyer.style.transition = 'opacity 250ms ease';
     });
+    atHome.current = !anyAway;
   });
 
-  const robotSize = 'h-[clamp(110px,19vh,200px)] aspect-[200/340]';
+  const robotSize = 'h-[clamp(190px,38vh,380px)] aspect-[200/340]';
 
   return (
     <>
       {/* The hero's robot row. Each placeholder is where its robot starts; the flying copy is drawn on top. */}
-      <div className="relative mx-auto max-w-5xl px-4 mt-6 sm:mt-8 flex items-end justify-center gap-3 sm:gap-8" aria-hidden="true">
+      <div className="relative mx-auto max-w-5xl px-4 mt-4 sm:mt-6 flex items-end justify-center gap-2 sm:gap-12">
         {ROBOT_KINDS.map((kind, index) => (
-          <div key={kind} ref={(element) => { homeRefs.current[kind] = element; }} className={`${robotSize} ${index === 0 ? 'order-2 scale-[1.12] origin-bottom' : index === 1 ? 'order-1' : 'order-3'}`}>
-            {reduced && <Robot kind={kind} className="w-full h-full" />}
-          </div>
+          <button key={kind} type="button" ref={(element) => { homeRefs.current[kind] = element; }} onClick={() => poke(kind)}
+            aria-label={`Say hi to the ${kind} robot`}
+            className={`group relative ${robotSize} rounded-[28px] focus-visible:outline-offset-4 ${index === 0 ? 'order-2 scale-[1.1] origin-bottom' : index === 1 ? 'order-1' : 'order-3'}`}>
+            {reduced && <span data-hop className="block w-full h-full"><Robot kind={kind} className="w-full h-full robot-rim" /></span>}
+          </button>
         ))}
       </div>
+      <p className="mt-3 text-center text-[12.5px] text-faint inline-flex w-full items-center justify-center gap-1.5 animate-rise" style={{ animationDelay: '1700ms' }}><HandTap size={14} /> Tap a robot to say hi</p>
+      <p className="sr-only" aria-live="polite">{chat.kind ? chat.line : ''}</p>
 
       <section ref={sectionRef} className="relative h-[175vh] sm:h-[190vh]" aria-label="What Readimentary does">
         <div className="sticky top-0 h-screen flex items-center justify-center px-4 sm:px-6">
@@ -194,8 +246,13 @@ export function Manifesto() {
         <div className="pointer-events-none fixed inset-0 z-20" aria-hidden="true" style={{ contain: 'layout' }}>
           {ROBOT_KINDS.map((kind, index) => (
             <div key={kind} ref={(element) => { flyerRefs.current[kind] = element; }} className="absolute left-0 top-0 origin-top-left will-change-transform" style={{ visibility: 'hidden' }}>
-              <div className={`w-full h-full ${ready ? 'animate-pop' : 'opacity-0'}`} style={{ animationDelay: `${1150 + [1, 0, 2][index] * 140}ms` }}>
-                <Robot kind={kind} className="w-full h-full drop-shadow-[0_18px_22px_rgb(0_0_0/0.18)]" />
+              <div className={`relative w-full h-full ${ready ? 'animate-pop' : 'opacity-0'}`} style={{ animationDelay: `${1150 + [1, 0, 2][index] * 140}ms` }}>
+                {chat.kind === kind && atHome.current && (
+                  <span key={chat.n} className={`robot-bubble px-3.5 py-2 rounded-2xl text-[14px] font-semibold shadow-[0_10px_30px_-10px_rgb(0_0_0/0.4)] ${BUBBLE[kind]}`}>{chat.line}</span>
+                )}
+                <span data-hop className="block w-full h-full">
+                  <Robot kind={kind} className="w-full h-full robot-rim drop-shadow-[0_18px_22px_rgb(0_0_0/0.18)]" />
+                </span>
               </div>
             </div>
           ))}

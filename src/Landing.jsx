@@ -138,7 +138,7 @@ function LandingInner({ page, onNavigate, onEnter, onEmailAuth, onUpgrade, authP
 
       {!user && page === 'home' && (
         <div className={`md:hidden fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-transform duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] ${pastHero && !showLogin && !offer ? 'translate-y-0' : 'translate-y-[120%]'}`}>
-          <div className="flex gap-2 rounded-[20px] bg-[#0b0b0c] p-2 shadow-[0_20px_40px_-12px_rgb(0_0_0/0.5)]">
+          <div className="flex gap-2 rounded-[20px] bg-solid p-2 shadow-[0_20px_40px_-12px_rgb(0_0_0/0.5)]">
             <button type="button" onClick={() => openSignup()} className="btn flex-1 bg-white text-[#0b0b0c]">Start reading free</button>
             <button type="button" onClick={() => goBattle(true)} className="btn bg-white/10 text-white"><Gauge size={18} /> Test</button>
           </div>

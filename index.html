@@ -11,6 +11,22 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap" rel="stylesheet" />
     <meta name="description" content="Readimentary turns PDFs into focused one-word-at-a-time reading sessions. Start free, read at your own pace." />
     <title>Readimentary: read your PDFs one word at a time</title>
+    <script>
+      // Apply the saved light, dark or night look before the page paints, so it never flashes.
+      (function () {
+        try {
+          var t = localStorage.getItem('readimentary-theme');
+          if (t !== 'light' && t !== 'dark' && t !== 'night') t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          var r = document.documentElement;
+          if (t === 'dark') r.classList.add('mode-dark');
+          if (t === 'night') r.classList.add('mode-night');
+          r.dataset.theme = t;
+          r.style.colorScheme = t === 'light' ? 'light' : 'dark';
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute('content', t === 'dark' ? '#0c0c0c' : t === 'night' ? '#14100b' : '#fafafa');
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

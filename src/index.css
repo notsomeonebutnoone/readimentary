@@ -25,10 +25,67 @@
   --color-primary: #0b0b0c;
   --color-primary-hover: #26262a;
   --color-primary-ink: #ffffff;
+  --color-dim: #8d8d93;
+  --color-tray: #f1f1f3;
+  --color-solid: #0b0b0c;
+  --color-solid-ink: #ffffff;
+  --color-showpiece: #0b0b0c;
 
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --ease-out-soft: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Page-wide looks, picked with the theme switch. Light is the default set above. */
+:root.mode-dark {
+  --color-canvas: #0c0c0d;
+  --color-surface: #151517;
+  --color-raised: #1d1d20;
+  --color-hover: #252528;
+  --color-line: #27272b;
+  --color-line-strong: #3a3a3f;
+  --color-ink: #f1f1f2;
+  --color-ink-2: #c9c9ce;
+  --color-muted: #9a9aa1;
+  --color-faint: #7c7c84;
+  --color-accent-strong: #fbbf24;
+  --color-positive: #3ccf7f;
+  --color-negative: #f06a6a;
+  --color-primary: #f4f4f5;
+  --color-primary-hover: #ffffff;
+  --color-primary-ink: #0b0b0c;
+  --color-dim: #6c6c73;
+  --color-tray: #111113;
+  --color-solid: #1f1f23;
+  --color-solid-ink: #ffffff;
+  --color-showpiece: #050506;
+  color-scheme: dark;
+}
+:root.mode-night {
+  --color-canvas: #14100b;
+  --color-surface: #1c1610;
+  --color-raised: #251d15;
+  --color-hover: #2d241a;
+  --color-line: #31281d;
+  --color-line-strong: #45392a;
+  --color-ink: #efe1c8;
+  --color-ink-2: #d4c3a4;
+  --color-muted: #a8957a;
+  --color-faint: #8a7a62;
+  --color-accent: #f59e0b;
+  --color-accent-hover: #fbb53a;
+  --color-accent-strong: #fbbf24;
+  --color-positive: #8fcf8a;
+  --color-negative: #ef8a6a;
+  --color-primary: #f59e0b;
+  --color-primary-hover: #fbb53a;
+  --color-primary-ink: #14100b;
+  --color-dim: #7a6a54;
+  --color-tray: #18130d;
+  --color-solid: #2a2015;
+  --color-solid-ink: #f6e8cf;
+  --color-showpiece: #0e0a06;
+  color-scheme: dark;
 }
 
 /* The dark set, for the reading stage, the battle arena and black showpiece sections. */
@@ -52,6 +109,26 @@
   color-scheme: dark;
   color: var(--color-ink);
 }
+.mode-night .theme-dark {
+  --color-canvas: #0e0a06;
+  --color-surface: #18120c;
+  --color-raised: #211911;
+  --color-hover: #2a2016;
+  --color-line: #2c2318;
+  --color-line-strong: #3c3022;
+  --color-ink: #f2e4cb;
+  --color-ink-2: #d6c5a6;
+  --color-muted: #a3907a;
+  --color-faint: #7a6a55;
+}
+
+/* Switching looks cross-fades colours for a moment. */
+.theme-switching, .theme-switching *, .theme-switching *::before, .theme-switching *::after {
+  transition: background-color 420ms var(--ease-out-soft), color 420ms var(--ease-out-soft), border-color 420ms var(--ease-out-soft), fill 420ms var(--ease-out-soft) !important;
+}
+
+/* In the dark looks, the robots get a faint rim so their dark bodies stand off the page. */
+.mode-dark .robot-rim, .mode-night .robot-rim { filter: drop-shadow(0 0 1px rgb(255 255 255 / 0.28)) drop-shadow(0 14px 30px rgb(245 158 11 / 0.12)); }
 
 :root {
   color-scheme: light;
@@ -80,7 +157,7 @@ body {
 /* Everything you can press shows a pointer and answers taps without the old 300 ms delay. */
 button:not(:disabled), [role="button"], [role="tab"], [role="radio"], summary, a[href] { cursor: pointer; touch-action: manipulation; }
 
-.skip-link { position: absolute; left: 12px; top: -60px; z-index: 300; padding: 10px 14px; border-radius: 10px; background: #0b0b0c; color: #fff; font-size: 14px; transition: top 160ms var(--ease-out-soft); }
+.skip-link { position: absolute; left: 12px; top: -60px; z-index: 300; padding: 10px 14px; border-radius: 10px; background: var(--color-solid); color: var(--color-solid-ink); font-size: 14px; transition: top 160ms var(--ease-out-soft); }
 .skip-link:focus { top: 12px; }
 
 ::selection { background: rgb(245 158 11 / 0.28); color: inherit; }
@@ -155,12 +232,13 @@ p, li { text-wrap: pretty; }
   .card-lift { transition: transform 260ms var(--ease-out-soft), box-shadow 260ms var(--ease-out-soft); }
   .card-lift:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgb(0 0 0 / 0.05), 0 18px 40px -16px rgb(0 0 0 / 0.18); }
   .card-inset { background: var(--color-canvas); border: 1px solid var(--color-line); border-radius: 14px; }
-  .tray { background: #f1f1f3; border-radius: 28px; padding: 8px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.03); }
+  .tray { background: var(--color-tray); border-radius: 28px; padding: 8px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.03); }
   .floating { box-shadow: 0 30px 80px -24px rgb(0 0 0 / 0.35), 0 0 0 1px var(--color-line); }
   .theme-dark .floating { box-shadow: 0 24px 64px -24px rgb(0 0 0 / 0.8), 0 0 0 1px var(--color-line); }
 
   /* Full-black showpiece block with large corners. */
-  .showpiece { background: #0b0b0c; border-radius: 32px; overflow: hidden; box-shadow: 0 40px 100px -40px rgb(0 0 0 / 0.55); }
+  .showpiece { background: var(--color-showpiece); border-radius: 32px; overflow: hidden; box-shadow: 0 40px 100px -40px rgb(0 0 0 / 0.55); }
+  .mode-dark .showpiece, .mode-night .showpiece { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07), 0 40px 100px -40px rgb(0 0 0 / 0.8); }
 
   .field {
     width: 100%; height: 44px; padding: 0 14px; border-radius: 12px;
@@ -190,7 +268,7 @@ p, li { text-wrap: pretty; }
   .chip-lg { height: 40px; padding: 0 14px 0 6px; gap: 8px; font-size: 14px; }
   .chip-accent { color: var(--color-accent-strong); background: rgb(245 158 11 / 0.1); box-shadow: inset 0 0 0 1px rgb(245 158 11 / 0.28); }
   .chip-positive { color: var(--color-positive); background: rgb(22 163 74 / 0.08); box-shadow: inset 0 0 0 1px rgb(22 163 74 / 0.22); }
-  .chip-dark { color: #fff; background: #0b0b0c; box-shadow: none; }
+  .chip-dark { color: var(--color-solid-ink); background: var(--color-solid); box-shadow: none; }
   .badge-dot { width: 7px; height: 7px; border-radius: 999px; background: #22c55e; box-shadow: 0 0 0 3px rgb(34 197 94 / 0.2); }
 
   /* Pill used in the hero for "New" and "Free" labels. */
@@ -201,7 +279,7 @@ p, li { text-wrap: pretty; }
     transition: box-shadow 200ms var(--ease-out-soft);
   }
   .pill:hover { box-shadow: inset 0 0 0 1px var(--color-line-strong), 0 4px 12px -6px rgb(0 0 0 / 0.15); }
-  .pill-tag { height: 24px; padding: 0 9px; border-radius: 999px; display: inline-flex; align-items: center; font-size: 12px; font-weight: 600; color: #fff; background: #0b0b0c; }
+  .pill-tag { height: 24px; padding: 0 9px; border-radius: 999px; display: inline-flex; align-items: center; font-size: 12px; font-weight: 600; color: var(--color-solid-ink); background: var(--color-solid); }
   .pill-tag-accent { background: var(--color-accent); color: #0b0b0c; }
 
   .display { font-weight: 650; letter-spacing: -0.045em; line-height: 1.02; color: var(--color-ink); }
@@ -220,7 +298,7 @@ p, li { text-wrap: pretty; }
     width: 0.92em; height: 0.92em; margin: 0 0.06em; border-radius: 0.22em; transform: translateY(-0.06em) rotate(-4deg);
     background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line), 0 8px 18px -8px rgb(0 0 0 / 0.35);
   }
-  .word-tile-dark { background: #0b0b0c; box-shadow: 0 10px 24px -8px rgb(0 0 0 / 0.5); }
+  .word-tile-dark { background: var(--color-solid); box-shadow: 0 10px 24px -8px rgb(0 0 0 / 0.5); }
   .text-amber-gradient {
     background: linear-gradient(100deg, #f59e0b 0%, #f97316 55%, #fbbf24 100%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -247,6 +325,13 @@ p, li { text-wrap: pretty; }
 .manifesto-word { display: inline-block; will-change: opacity, filter, transform, color; }
 .manifesto-slot-robot { display: inline-block; width: 0.9em; height: 1.5em; vertical-align: -0.46em; margin: 0 0.14em 0 0.04em; }
 
+/* A robot you tap hops and says something. */
+@keyframes robotHop { 0% { transform: none; } 30% { transform: translateY(-18%) rotate(-8deg); } 55% { transform: translateY(0) rotate(5deg) scaleY(0.94); } 75% { transform: translateY(-5%) rotate(-2deg); } 100% { transform: none; } }
+.robot-hop { animation: robotHop 760ms var(--ease-out-soft); transform-origin: 50% 100%; }
+@keyframes bubbleIn { from { opacity: 0; transform: translate(-50%, 6px) scale(0.9); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+.robot-bubble { position: absolute; left: 50%; bottom: 100%; margin-bottom: 8px; transform: translateX(-50%); white-space: nowrap; animation: bubbleIn 260ms var(--ease-out-soft) both; }
+.tilt { transition: transform 320ms var(--ease-out-soft); transform-style: preserve-3d; will-change: transform; }
+
 /* Reader slider */
 .wpm-slider { -webkit-appearance: none; appearance: none; background: transparent; width: 100%; height: 20px; cursor: pointer; }
 .wpm-slider::-webkit-slider-runnable-track { height: 4px; background: var(--color-line); border-radius: 4px; }
@@ -254,7 +339,17 @@ p, li { text-wrap: pretty; }
 .wpm-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; height: 16px; width: 16px; margin-top: -6px; border-radius: 50%; background: var(--color-ink); border: 0; box-shadow: 0 1px 3px rgb(0 0 0 / 0.5); }
 .wpm-slider::-moz-range-thumb { height: 16px; width: 16px; border-radius: 50%; background: var(--color-ink); border: 0; box-shadow: 0 1px 3px rgb(0 0 0 / 0.5); }
 
+/* A range input in the landing page's own style. */
+.range { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; background: transparent; cursor: pointer; }
+.range::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: linear-gradient(to right, var(--color-accent) var(--fill, 50%), var(--color-line-strong) var(--fill, 50%)); }
+.range::-moz-range-track { height: 6px; border-radius: 6px; background: var(--color-line-strong); }
+.range::-moz-range-progress { height: 6px; border-radius: 6px; background: var(--color-accent); }
+.range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin-top: -8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12), 0 2px 8px rgb(0 0 0 / 0.25); transition: transform 150ms var(--ease-out-soft); }
+.range::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12), 0 2px 8px rgb(0 0 0 / 0.25); }
+.range:active::-webkit-slider-thumb { transform: scale(1.12); }
+
 @media (prefers-reduced-motion: reduce) {
+  .robot-hop { animation: none; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   .reveal { opacity: 1; transform: none; filter: none; }
 }

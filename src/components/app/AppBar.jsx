@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrandLockup } from '../BrandMark';
+import ThemeSwitch from '../site/ThemeSwitch';
 
 // Top bar shared by the signed-in screens: the logo on the left, the screen's actions on the right.
 export default function AppBar({ onHome, children }) {
@@ -9,7 +10,7 @@ export default function AppBar({ onHome, children }) {
         <button type="button" onClick={onHome} className="flex items-center h-10 -ml-1 px-1 min-w-0" aria-label="Readimentary home">
           <BrandLockup />
         </button>
-        <div className="flex items-center gap-2">{children}</div>
+        <div className="flex items-center gap-2"><ThemeSwitch className="hidden sm:inline-grid" />{children}</div>
       </div>
     </header>
   );

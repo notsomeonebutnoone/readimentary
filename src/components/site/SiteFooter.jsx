@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrandLockup } from '../BrandMark';
 import { RobotHead } from '../Robots';
+import ThemeSwitch from './ThemeSwitch';
 
 export default function SiteFooter({ onSection, onBattle, onSignIn, onTerms, onPricing, user }) {
   const link = 'text-left text-[14px] text-muted hover:text-ink transition-colors';
@@ -18,7 +19,7 @@ export default function SiteFooter({ onSection, onBattle, onSignIn, onTerms, onP
           <p className="mt-4 max-w-xs text-[14px] leading-relaxed text-muted">A focused PDF reader that shows one word at a time. Your files stay on your device.</p>
           <a className="mt-4 inline-block text-[14px] text-ink underline underline-offset-4 decoration-line-strong hover:decoration-ink" href="mailto:support@readimentary.app">support@readimentary.app</a>
           <div className="mt-6 flex gap-2" aria-hidden="true">
-            {['amber', 'teal', 'pink'].map((kind) => <span key={kind} className="w-9 h-9 rounded-xl bg-[#0b0b0c] flex items-center justify-center"><RobotHead kind={kind} className="w-6 h-5" /></span>)}
+            {['amber', 'teal', 'pink'].map((kind) => <span key={kind} className="w-9 h-9 rounded-xl bg-solid flex items-center justify-center"><RobotHead kind={kind} className="w-6 h-5" /></span>)}
           </div>
         </div>
         {columns.map(([title, items]) => (
@@ -31,7 +32,8 @@ export default function SiteFooter({ onSection, onBattle, onSignIn, onTerms, onP
         ))}
       </div>
       <div className="mx-auto max-w-6xl px-4 sm:px-6 py-6 border-t border-line flex flex-col sm:flex-row gap-2 justify-between text-[13px] text-faint">
-        <span>© 2026 Readimentary. All rights reserved.</span>
+        <span className="flex items-center gap-4">© 2026 Readimentary. All rights reserved.</span>
+        <ThemeSwitch labels className="self-start sm:self-auto sm:order-last" />
         <span>Made for people with too many PDFs.</span>
       </div>
     </footer>
