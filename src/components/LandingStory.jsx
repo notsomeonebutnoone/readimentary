@@ -1,19 +1,25 @@
 import React, { useEffect, useState } from 'react';
-import { Check } from './icons';
+import { Check, Plus } from './icons';
+import { Reveal } from './site/motion';
 
 // Lower landing page sections. One idea per block, greyscale, amber only where the eye lands.
 
-export const SectionHeader = ({ eyebrow, title, text, center = false }) => (
-  <div className={center ? 'mx-auto max-w-2xl text-center' : 'max-w-2xl'}>
-    {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-    <h2 className="mt-2 display text-[2rem] sm:text-[2.5rem]">{title}</h2>
-    {text && <p className="mt-3 lead text-[16px]">{text}</p>}
-  </div>
+export const SectionHeader = ({ eyebrow, title, text, center = false, icon = null }) => (
+  <Reveal className={center ? 'mx-auto max-w-2xl text-center' : 'max-w-2xl'}>
+    {eyebrow && (
+      <span className="eyebrow-row">
+        <span className="eyebrow-tile">{icon || <span className="w-2 h-2 bg-accent" />}</span>
+        <span className="eyebrow">{eyebrow}</span>
+      </span>
+    )}
+    <h2 className="mt-5 display-2 text-[2.3rem] sm:text-[3.2rem]">{title}</h2>
+    {text && <p className="mt-4 lead text-[16px] sm:text-[17px]">{text}</p>}
+  </Reveal>
 );
 
 export const Section = ({ id, children, className = '' }) => (
   <section id={id} className={`scroll-mt-20 ${className}`}>
-    <div className="mx-auto max-w-6xl px-4 sm:px-6 py-16 sm:py-24">{children}</div>
+    <div className="mx-auto max-w-6xl px-4 sm:px-6 py-20 sm:py-28">{children}</div>
   </section>
 );
 
@@ -32,7 +38,7 @@ export const OrpWord = ({ word, className = '' }) => {
 };
 
 const Demo = ({ label, children }) => (
-  <div className="card overflow-hidden">
+  <div className="card card-lift overflow-hidden">
     <div className="h-11 px-4 sm:px-5 flex items-center border-b border-line text-[13px] text-muted">{label}</div>
     <div className="p-4 sm:p-5">{children}</div>
   </div>
@@ -161,21 +167,21 @@ const steps = [
 
 export function HowItWorks() {
   return (
-    <Section id="features">
-      <SectionHeader eyebrow="How it works" title="From PDF to focused reading in four steps." />
+    <Section id="how">
+      <SectionHeader eyebrow="How it works" title={<>From PDF to focused reading. <span className="text-[#8d8d93]">Four steps.</span></>} />
       <div className="mt-12 sm:mt-16 space-y-16 sm:space-y-24">
         {steps.map((step, index) => (
-          <article key={step.title} className="grid lg:grid-cols-2 gap-8 lg:gap-16 items-center">
+          <Reveal as="article" key={step.title} className="grid lg:grid-cols-2 gap-8 lg:gap-16 items-center">
             <div className={index % 2 ? 'lg:order-2' : ''}>
-              <p className="text-[13px] text-faint tabular">Step {index + 1}</p>
-              <h3 className="mt-2 text-[1.5rem] sm:text-[1.75rem] font-semibold tracking-[-0.02em] leading-tight text-ink">{step.title}</h3>
+              <span className="inline-flex w-8 h-8 rounded-full bg-[#0b0b0c] text-white text-[13px] font-semibold items-center justify-center tabular">{index + 1}</span>
+              <h3 className="mt-4 text-[1.7rem] sm:text-[2.1rem] font-semibold tracking-[-0.035em] leading-tight text-ink">{step.title}</h3>
               <p className="mt-3 max-w-md text-[16px] leading-relaxed text-muted">{step.text}</p>
               <ul className="mt-5 flex flex-wrap gap-2">
                 {step.checks.map((item) => <li key={item} className="chip"><Check size={14} className="text-positive" /> {item}</li>)}
               </ul>
             </div>
             <div className={index % 2 ? 'lg:order-1' : ''}>{step.demo}</div>
-          </article>
+          </Reveal>
         ))}
       </div>
       <p className="mt-16 max-w-2xl text-[14px] leading-relaxed text-faint">Word-at-a-time reading suits articles, nonfiction and review. For poetry or heavy technical work, slow it down or read the page.</p>
@@ -202,13 +208,13 @@ export function ReadingMath() {
           <div role="tablist" aria-label="Reading pace" className="mt-6 inline-flex flex-wrap gap-1 rounded-xl bg-surface p-1 border border-line">
             {paces.map((item, index) => (
               <button key={item.wpm} type="button" role="tab" aria-selected={index === active} onClick={() => setActive(index)}
-                className={`h-9 px-3 sm:px-3.5 rounded-lg text-[14px] transition-colors ${index === active ? 'bg-raised text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)]' : 'text-muted hover:text-ink'}`}>
-                {item.label} <span className="tabular text-faint">{item.wpm}</span>
+                className={`h-9 px-3 sm:px-3.5 rounded-lg text-[14px] transition-colors ${index === active ? 'bg-[#0b0b0c] text-white' : 'text-muted hover:text-ink'}`}>
+                {item.label} <span className={`tabular ${index === active ? 'text-white/55' : 'text-faint'}`}>{item.wpm}</span>
               </button>
             ))}
           </div>
         </div>
-        <div role="tabpanel" className="card overflow-hidden">
+        <Reveal delay={120} role="tabpanel" className="card overflow-hidden">
           <div className="h-11 grid grid-cols-[minmax(0,1fr)_auto_5.5rem] sm:grid-cols-[minmax(0,1fr)_auto_6.5rem] gap-4 px-4 sm:px-5 items-center border-b border-line text-[13px] text-muted">
             <span>Material</span><span className="text-right">Words</span><span className="text-right tabular">At {pace.wpm} WPM</span>
           </div>
@@ -219,28 +225,40 @@ export function ReadingMath() {
               <span className="text-right text-ink tabular">{formatMinutes(item.words / pace.wpm)}</span>
             </div>
           ))}
-        </div>
+        </Reveal>
       </div>
     </Section>
   );
 }
 
 export function Faq({ items }) {
+  const [open, setOpen] = useState(0);
   return (
     <Section id="faq">
-      <div className="grid lg:grid-cols-[1fr_1.6fr] gap-10 lg:gap-16">
-        <SectionHeader eyebrow="FAQ" title="Questions people ask first." />
-        <div className="divide-y divide-line border-y border-line">
-          {items.map(([question, answer]) => (
-            <details key={question} className="group">
-              <summary className="min-h-14 py-4 flex items-center justify-between gap-4 cursor-pointer list-none text-[15px] font-medium text-ink [&::-webkit-details-marker]:hidden">
-                {question}
-                <span className="shrink-0 text-faint transition-transform duration-200 group-open:rotate-45 text-[20px] leading-none" aria-hidden="true">+</span>
-              </summary>
-              <p className="pb-5 -mt-1 max-w-xl text-[15px] leading-relaxed text-muted">{answer}</p>
-            </details>
-          ))}
+      <div className="grid lg:grid-cols-[1fr_1.5fr] gap-10 lg:gap-16">
+        <div>
+          <SectionHeader eyebrow="FAQ" title="Questions, answered." />
+          <Reveal delay={100}><p className="mt-4 text-[15px] text-muted">Can't find it? Email <a className="text-ink underline underline-offset-4" href="mailto:support@readimentary.app">support@readimentary.app</a>.</p></Reveal>
         </div>
+        <Reveal delay={120} className="tray">
+          {items.map(([question, answer], index) => {
+            const isOpen = open === index;
+            return (
+              <div key={question} className={`rounded-[20px] transition-colors duration-300 ${isOpen ? 'bg-white shadow-[0_0_0_1px_var(--color-line),0_8px_24px_-14px_rgb(0_0_0/0.18)]' : ''}`}>
+                <button type="button" onClick={() => setOpen(isOpen ? -1 : index)} aria-expanded={isOpen}
+                  className="w-full min-h-14 px-5 py-4 flex items-center justify-between gap-4 text-left text-[16px] font-semibold tracking-[-0.01em] text-ink">
+                  {question}
+                  <span className={`shrink-0 w-7 h-7 rounded-full flex items-center justify-center transition-all duration-300 ${isOpen ? 'bg-[#0b0b0c] text-white rotate-45' : 'bg-white text-ink-2 shadow-[0_0_0_1px_var(--color-line)]'}`} aria-hidden="true"><Plus size={14} /></span>
+                </button>
+                <div className={`grid transition-[grid-template-rows] duration-400 ease-[cubic-bezier(0.23,1,0.32,1)] ${isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
+                  <div className="overflow-hidden">
+                    <p className="px-5 pb-5 -mt-1 max-w-xl text-[15px] leading-relaxed text-muted">{answer}</p>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </Reveal>
       </div>
     </Section>
   );

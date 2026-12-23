@@ -101,7 +101,7 @@ export default function ReaderScreen({
   const hasPdf = Boolean(currentBook?.pdfUrl || currentBook?.pdfData);
 
   return (
-    <div className="h-dvh flex flex-col bg-canvas overflow-hidden">
+    <div className="theme-dark h-dvh flex flex-col bg-canvas overflow-hidden">
       <header className="h-14 sm:h-16 flex-none px-2 sm:px-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-line">
         <button type="button" onClick={() => navigateTo('chapters')} aria-label="Back to chapters" className="btn btn-ghost btn-sm">
           <ChevronLeft size={16} /> <span className="hidden sm:inline">Chapters</span>

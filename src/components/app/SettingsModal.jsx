@@ -21,7 +21,7 @@ export default function SettingsModal({
   if (!showSettings) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3 sm:p-6 animate-fade-in" onClick={() => setShowSettings(false)}>
+    <div className="fixed inset-0 bg-black/30 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-3 sm:p-6 animate-fade-in" onClick={() => setShowSettings(false)}>
       <div role="dialog" aria-modal="true" aria-labelledby="settings-title" className="overlay-scroll animate-scale-in card floating bg-surface w-full max-w-sm max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-5 sm:p-6" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-center">
           <h2 id="settings-title" className="text-[18px] font-semibold text-ink">Reader settings</h2>

@@ -1,0 +1,194 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Robot, RobotHead, ROBOT_KINDS } from '../Robots';
+import { ArrowRight, Gauge, Lightning, LockKey, Swords, BookOpenText } from '../icons';
+import { clamp01, easeInOut, lerp, prefersReducedMotion, useScrollProgress } from './motion';
+
+// The opening of the landing page.
+// 1. Hero: badge pills, a two-line headline with small tiles between the words, chips and buttons.
+//    It plays in word by word, then the three robots pop up in a row underneath.
+// 2. Manifesto: a pinned section where one long sentence writes itself in as you scroll, and each
+//    robot flies out of the hero row and lands in a gap between the words.
+
+const HEADLINE_1 = ['Your', 'PDFs', '@tile-robot', 'take', 'forever.'];
+const HEADLINE_2 = ['So', 'we', 'made', 'them', '@tile-book', '#sprint.'];
+
+const SENTENCE = 'Drop in any PDF. Readimentary @amber finds every chapter, @teal lines each word up on the letter your eye reads first, @pink and flashes them at the pace you pick, so you finish the book instead of rereading the page.';
+
+function HeadlineWord({ token, delay }) {
+  const style = { animationDelay: `${delay}ms` };
+  if (token === '@tile-robot') {
+    return <span className="word-tile word-tile-dark animate-pop" style={style} aria-hidden="true"><RobotHead kind="amber" className="w-[0.78em] h-[0.6em]" /></span>;
+  }
+  if (token === '@tile-book') {
+    return <span className="word-tile animate-pop" style={{ ...style, transform: 'translateY(-0.06em) rotate(5deg)' }} aria-hidden="true"><BookOpenText size="0.62em" className="text-accent" fill /></span>;
+  }
+  if (token.startsWith('#')) return <span className="inline-block animate-rise text-amber-gradient pb-[0.08em]" style={style}>{token.slice(1)}</span>;
+  return <span className="inline-block animate-rise" style={style}>{token}</span>;
+}
+
+export function Hero({ user, onTest, onStart, onBattle, onPricing, onEnter }) {
+  let order = 0;
+  const next = (step = 70) => 120 + (order++) * step;
+  return (
+    <section id="hero" className="relative mx-auto max-w-6xl px-4 sm:px-6 pt-10 sm:pt-14 text-center">
+      <div className="flex flex-wrap items-center justify-center gap-2.5">
+        <button type="button" onClick={onBattle} className="pill animate-rise" style={{ animationDelay: '40ms' }}>
+          <span className="pill-tag">New</span> Reading battle: race a friend <ArrowRight size={14} className="text-faint" />
+        </button>
+        <button type="button" onClick={onTest} className="pill animate-rise hidden sm:inline-flex" style={{ animationDelay: '90ms' }}>
+          <span className="pill-tag pill-tag-accent">Free</span> Two-minute reading speed test
+        </button>
+      </div>
+
+      <h1 className="mt-7 display text-[2.6rem] min-[400px]:text-[3rem] sm:text-[4.25rem] lg:text-[5.4rem]">
+        <span className="sr-only">Your PDFs take forever. So we made them sprint.</span>
+        <span aria-hidden="true" className="block">
+          {HEADLINE_1.map((token, index) => <React.Fragment key={token}>{index > 0 && ' '}<HeadlineWord token={token} delay={next()} /></React.Fragment>)}
+        </span>
+        <span aria-hidden="true" className="block text-[#8d8d93]">
+          {HEADLINE_2.map((token, index) => <React.Fragment key={token}>{index > 0 && ' '}<HeadlineWord token={token} delay={next()} /></React.Fragment>)}
+        </span>
+      </h1>
+
+      <p className="mt-7 mx-auto max-w-xl lead text-[16px] sm:text-[18px] animate-rise" style={{ animationDelay: `${next(0) + 120}ms` }}>
+        Readimentary shows your PDFs one word at a time, lined up on the letter your eye reads first, at a pace you pick up to 900 words a minute.
+      </p>
+
+      <ul className="mt-7 flex flex-wrap items-center justify-center gap-2.5">
+        {[
+          [<span key="r" className="w-7 h-7 rounded-full bg-[#0b0b0c] flex items-center justify-center"><RobotHead kind="teal" className="w-[18px] h-[14px]" /></span>, 'Reads any text PDF'],
+          [<span key="l" className="w-7 h-7 rounded-full bg-accent/15 flex items-center justify-center"><Lightning size={15} fill className="text-accent-strong" /></span>, 'Up to 900 words a minute'],
+          [<span key="k" className="w-7 h-7 rounded-full bg-raised flex items-center justify-center"><LockKey size={15} className="text-ink-2" /></span>, 'Files stay on your device']
+        ].map(([icon, label], index) => (
+          <li key={label} className="chip chip-lg animate-rise" style={{ animationDelay: `${next(0) + 220 + index * 70}ms` }}>{icon}{label}</li>
+        ))}
+      </ul>
+
+      <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 animate-rise" style={{ animationDelay: `${next(0) + 460}ms` }}>
+        {user ? (
+          <>
+            <button type="button" onClick={onEnter} className="btn btn-primary btn-lg">Open your library <ArrowRight size={18} className="btn-arrow" /></button>
+            <button type="button" onClick={onTest} className="btn btn-secondary btn-lg"><Gauge size={18} /> Test my speed</button>
+          </>
+        ) : (
+          <>
+            <button type="button" onClick={onTest} className="btn btn-primary btn-lg">Test my reading speed <ArrowRight size={18} className="btn-arrow" /></button>
+            <button type="button" onClick={onStart} className="btn btn-secondary btn-lg">Start reading free</button>
+            <button type="button" onClick={onPricing} className="btn btn-secondary btn-lg hidden sm:inline-flex">See pricing</button>
+          </>
+        )}
+      </div>
+      <p className="mt-4 text-[13px] text-faint animate-rise" style={{ animationDelay: `${next(0) + 520}ms` }}>No sign-up for the test. No card for the free plan.</p>
+    </section>
+  );
+}
+
+// Sentence tokens: words and the three robot slots.
+const tokenize = (text) => text.split(' ').map((word) => (word.startsWith('@') ? { slot: word.slice(1) } : { word }));
+
+export function Manifesto() {
+  const tokens = useMemo(() => tokenize(SENTENCE), []);
+  const wordCount = tokens.length;
+  const reduced = useMemo(() => prefersReducedMotion(), []);
+  const sectionRef = useRef(null);
+  const wordRefs = useRef([]);
+  const slotRefs = useRef({});
+  const homeRefs = useRef({});
+  const flyerRefs = useRef({});
+  const [ready, setReady] = useState(false);
+  const lastCursor = useRef(-1);
+
+  useEffect(() => { const timer = setTimeout(() => setReady(true), 50); return () => clearTimeout(timer); }, []);
+
+  useScrollProgress(sectionRef, (p, rect) => {
+    if (reduced) return;
+    const vh = window.innerHeight;
+    // s runs from about -1 while the section is still entering to 1 at the end of the pin.
+    const entering = rect.top > 0 ? -clamp01(rect.top / vh) : 0;
+    const s = rect.top > 0 ? entering : p;
+    const writing = clamp01((s + 0.25) / 0.95);
+    const cursor = writing * (wordCount + 3);
+    if (Math.abs(cursor - lastCursor.current) > 0.001) tokens.forEach((token, index) => {
+      const element = wordRefs.current[index];
+      if (!element) return;
+      const shown = clamp01((cursor - index) / 2.2);
+      const dark = clamp01((cursor - index - 2.4) / 2);
+      element.style.opacity = String(shown);
+      element.style.filter = shown >= 1 ? 'none' : `blur(${(1 - shown) * 10}px)`;
+      element.style.transform = shown >= 1 ? 'none' : `translateY(${(1 - shown) * 0.35}em)`;
+      const tone = Math.round(lerp(196, 11, dark));
+      element.style.color = `rgb(${tone}, ${tone}, ${Math.round(lerp(200, 12, dark))})`;
+    });
+    lastCursor.current = cursor;
+
+    ROBOT_KINDS.forEach((kind, robotIndex) => {
+      const flyer = flyerRefs.current[kind];
+      const home = homeRefs.current[kind];
+      const slot = slotRefs.current[kind];
+      if (!flyer || !home || !slot) return;
+      const slotIndex = tokens.findIndex((token) => token.slot === kind);
+      const arrive = clamp01((cursor - slotIndex + 1.2) / 3.2);
+      const t = easeInOut(arrive);
+      const h = home.getBoundingClientRect();
+      const g = slot.getBoundingClientRect();
+      const scale = lerp(1, g.height / Math.max(1, h.height), t);
+      const x = lerp(h.left, g.left + (g.width - h.width * scale) / 2, t);
+      const y = lerp(h.top, g.top, t);
+      const tilt = Math.sin(t * Math.PI) * (robotIndex % 2 ? 14 : -14);
+      const hop = Math.sin(t * Math.PI) * -60;
+      flyer.style.transform = `translate3d(${x}px, ${y + hop}px, 0) rotate(${tilt}deg) scale(${scale})`;
+      flyer.style.width = `${h.width}px`;
+      flyer.style.height = `${h.height}px`;
+      flyer.style.visibility = h.width > 0 ? 'visible' : 'hidden';
+    });
+  });
+
+  const robotSize = 'h-[clamp(110px,19vh,200px)] aspect-[200/330]';
+
+  return (
+    <>
+      {/* The hero's robot row. Each placeholder is where its robot starts; the flying copy is drawn on top. */}
+      <div className="relative mx-auto max-w-5xl px-4 mt-10 sm:mt-14 flex items-end justify-center gap-3 sm:gap-8" aria-hidden="true">
+        {ROBOT_KINDS.map((kind, index) => (
+          <div key={kind} ref={(element) => { homeRefs.current[kind] = element; }} className={`${robotSize} ${index === 0 ? 'order-2 scale-[1.12] origin-bottom' : index === 1 ? 'order-1' : 'order-3'}`}>
+            {reduced && <Robot kind={kind} className="w-full h-full" />}
+          </div>
+        ))}
+      </div>
+
+      <section ref={sectionRef} className="relative h-[230vh] sm:h-[260vh]" aria-label="What Readimentary does">
+        <div className="sticky top-0 h-screen flex items-center justify-center px-4 sm:px-6">
+          <p className="mx-auto max-w-5xl text-center display-2 text-[1.85rem] min-[400px]:text-[2.1rem] sm:text-[3rem] lg:text-[3.6rem] leading-[1.16] sm:leading-[1.14]">
+            <span className="sr-only">{SENTENCE.replace(/@\w+ /g, '')}</span>
+            <span aria-hidden="true">
+              {tokens.map((token, index) => (token.slot ? (
+                <span key={`slot-${token.slot}`} ref={(element) => { slotRefs.current[token.slot] = element; wordRefs.current[index] = null; }} className="manifesto-slot-robot">
+                  {reduced && <Robot kind={token.slot} className="w-full h-full" shadow={false} />}
+                </span>
+              ) : (
+                <React.Fragment key={index}>
+                  <span ref={(element) => { wordRefs.current[index] = element; }} className="manifesto-word" style={reduced ? undefined : { opacity: 0 }}>{token.word}</span>{' '}
+                </React.Fragment>
+              )))}
+            </span>
+          </p>
+        </div>
+      </section>
+
+      {/* Flying robots: fixed to the screen and moved every frame between the row and their slots. */}
+      {!reduced && (
+        <div className="pointer-events-none fixed inset-0 z-20" aria-hidden="true" style={{ contain: 'layout' }}>
+          {ROBOT_KINDS.map((kind, index) => (
+            <div key={kind} ref={(element) => { flyerRefs.current[kind] = element; }} className="absolute left-0 top-0 origin-top-left will-change-transform" style={{ visibility: 'hidden' }}>
+              <div className={`w-full h-full ${ready ? 'animate-pop' : 'opacity-0'}`} style={{ animationDelay: `${1150 + [1, 0, 2][index] * 140}ms` }}>
+                <Robot kind={kind} className="w-full h-full drop-shadow-[0_18px_22px_rgb(0_0_0/0.18)]" />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+export default Hero;

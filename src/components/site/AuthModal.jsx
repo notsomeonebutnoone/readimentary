@@ -41,8 +41,8 @@ export default function AuthModal({ open, reason = '', onClose, authProviders, a
   };
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/70 animate-fade-in" onClick={onClose} />
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4" data-lenis-prevent>
+      <div className="absolute inset-0 bg-black/30 backdrop-blur-md animate-fade-in" onClick={onClose} />
       <div role="dialog" aria-modal="true" aria-labelledby="auth-title" className="overlay-scroll animate-scale-in relative w-full max-w-[400px] max-h-[calc(100dvh-2rem)] overflow-y-auto card floating p-6">
         <button type="button" onClick={onClose} className="btn btn-ghost btn-icon btn-sm absolute top-3 right-3" aria-label="Close"><X size={18} /></button>
         <h2 id="auth-title" className="pr-10 text-xl font-semibold tracking-[-0.02em] text-ink">{title}</h2>
@@ -50,7 +50,7 @@ export default function AuthModal({ open, reason = '', onClose, authProviders, a
 
         <div className="mt-6 space-y-3">
           {google && (
-            <button type="button" onClick={continueWithGoogle} className="btn w-full bg-white text-black hover:bg-white/90">
+            <button type="button" onClick={continueWithGoogle} className="btn btn-secondary w-full">
               <svg viewBox="0 0 24 24" className="w-[18px] h-[18px]" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.4a4.6 4.6 0 01-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.4z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1a5.8 5.8 0 01-5.4-4H3.3v2.6A10 10 0 0012 22z"/><path fill="#FBBC05" d="M6.6 14.1a6 6 0 010-4.2V7.3H3.3a10 10 0 000 9.4l3.3-2.6z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.8A9.7 9.7 0 0012 2a10 10 0 00-8.7 5.3l3.3 2.6a5.8 5.8 0 015.4-4z"/></svg>
               Continue with Google
             </button>

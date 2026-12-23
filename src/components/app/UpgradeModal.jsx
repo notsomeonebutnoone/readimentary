@@ -34,7 +34,7 @@ export default function UpgradeModal({ open, onClose, user, reason = '' }) {
 
   return (
     <div className="fixed inset-0 z-[250] flex items-end sm:items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="upgrade-title">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm animate-fade-in" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/30 backdrop-blur-md animate-fade-in" onClick={onClose} />
       <div className="overlay-scroll animate-scale-in relative card floating bg-surface w-full max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-5 sm:p-7">
         <button type="button" onClick={onClose} className="btn btn-ghost btn-icon btn-sm absolute top-3 right-3" aria-label="Close upgrade"><X size={18} /></button>
         <span className="chip chip-accent"><Zap size={14} /> {yearlyMember ? 'Move to lifetime' : `${TRIAL_DAYS}-day free trial`}</span>
