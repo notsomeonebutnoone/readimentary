@@ -7,7 +7,7 @@ import {
   FilePdf, Gauge, Keyboard, Lightning, Mic, Pause, Play, Sparkle, StarFour, Swords, Timer, Upload, WindowsLogo, X
 } from '../icons';
 import { PLANS, TRIAL_DAYS, LIMITS_SUMMARY, isPro } from '../../lib/plans';
-import { Reveal, useCountUp, useInView, useScrollProgress, clamp01 } from './motion';
+import { Reveal, useCountUp, useInView, useScrollProgress, clamp01, prefersReducedMotion } from './motion';
 
 /* ---------- shared headers ---------- */
 
@@ -52,8 +52,9 @@ const LAYERS = [
 
 export function LayersPanel() {
   const [ref, inView] = useInView({ threshold: 0.25 });
+  const reduced = useMemo(() => prefersReducedMotion(), []);
   return (
-    <section id="features" className="scroll-mt-24 mx-auto max-w-6xl px-4 sm:px-6 pt-6 pb-10">
+    <section id="features" className="relative z-10 -mt-[22vh] scroll-mt-24 mx-auto max-w-6xl px-4 sm:px-6 pt-6 pb-10">
       <div ref={ref} className="showpiece theme-dark">
         <div className="flex items-center justify-between gap-3 p-4 sm:p-5">
           <span className="inline-flex items-center gap-3 text-[14px] text-white">
@@ -67,8 +68,11 @@ export function LayersPanel() {
             const Icon = layer.icon;
             return (
               <figure key={layer.title} className={`relative rounded-[22px] bg-[#131315] overflow-hidden ${inView ? 'animate-pop' : 'opacity-0'}`} style={{ animationDelay: `${index * 120}ms` }}>
-                <div className="relative h-44 sm:h-56 flex items-end justify-center bg-[radial-gradient(circle_at_50%_85%,rgb(255_255_255/0.07),transparent_60%)]">
-                  <Robot kind={layer.kind} className="h-[86%] w-auto translate-y-3 transition-transform duration-500 hover:-translate-y-1" />
+                <div className="relative h-48 sm:h-60 flex items-end justify-center bg-[radial-gradient(circle_at_50%_85%,rgb(255_255_255/0.07),transparent_60%)]">
+                  {/* The first three robots arrive here from the sentence above; until then this spot is empty. */}
+                  <span data-robot-target={index < 3 ? layer.kind : undefined} className="block h-[88%] aspect-[200/340]">
+                    {(reduced || index >= 3) && <Robot kind={layer.kind} className="w-full h-full" />}
+                  </span>
                   <span className="absolute top-3 left-3 w-8 h-8 rounded-lg bg-white/[0.06] flex items-center justify-center text-white/80"><Icon size={16} /></span>
                 </div>
                 <figcaption className="p-4 sm:p-5 border-t border-white/[0.06]">
@@ -92,7 +96,7 @@ export function LayersPanel() {
 export function WorksOn() {
   const items = [[ChromeLogo, 'Chrome'], [Compass, 'Safari'], [AppleLogo, 'Mac and iPhone'], [AndroidLogo, 'Android'], [WindowsLogo, 'Windows'], [DeviceMobile, 'Any phone browser']];
   return (
-    <section className="mx-auto max-w-6xl px-4 sm:px-6 pb-16">
+    <section className="mx-auto max-w-6xl px-4 sm:px-6 pb-12">
       <Reveal>
         <p className="text-[13.5px] text-muted">Works in the browser you already use. Nothing to install.</p>
         <ul className="mt-4 flex flex-wrap gap-x-7 gap-y-3">
@@ -144,10 +148,10 @@ export function DemoWindow() {
   const time = (value) => `${Math.floor(value / 60)}:${String(value % 60).padStart(2, '0')}`;
 
   return (
-    <section id="demo" className="scroll-mt-16 theme-dark bg-[#0b0b0c] py-20 sm:py-28">
+    <section id="demo" className="scroll-mt-16 theme-dark bg-[#0b0b0c] py-14 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <Heading center dark eyebrow="See it read" icon={<RobotHead kind="amber" className="w-6 h-5" />} title={<>Drop a PDF. Watch the words<br className="hidden sm:block" /> come to you.</>} text="A book becomes a focused session: chapters found, every word lined up, your pace set and your place saved." />
-        <Reveal delay={150} className="mt-12">
+        <Reveal delay={150} className="mt-10">
           <figure ref={ref} className="rounded-[20px] border border-white/10 bg-[#111113] overflow-hidden shadow-[0_40px_120px_-30px_rgb(245_158_11/0.18)]">
             <div className="h-11 px-3 flex items-center gap-2 border-b border-white/[0.07] text-[12.5px] text-white/60">
               <span className="w-6 h-6 rounded-md flex items-center justify-center bg-white/[0.06]"><span className="w-2 h-2 bg-accent" /></span>
@@ -231,7 +235,7 @@ export function BattleStepper({ onTest, onChallenge }) {
   });
   const scene = active === 2 ? 'win' : active === 1 ? 'arena' : 'waiting';
   return (
-    <section id="battle-teaser" className="scroll-mt-24 mx-auto max-w-7xl px-3 sm:px-6 py-10">
+    <section id="battle-teaser" className="scroll-mt-24 mx-auto max-w-7xl px-3 sm:px-6 py-6">
       <div ref={ref} className="showpiece theme-dark grid lg:grid-cols-[1fr_1.05fr] gap-10 p-6 sm:p-12">
         <div>
           <Eyebrow dark icon={<Swords size={16} className="text-accent" />}>Reading battle</Eyebrow>
@@ -306,9 +310,9 @@ const Mark = ({ value }) => (
 
 export function Compare({ onPricing }) {
   return (
-    <section id="compare" className="scroll-mt-24 mx-auto max-w-6xl px-4 sm:px-6 py-20 sm:py-28">
+    <section id="compare" className="scroll-mt-24 mx-auto max-w-6xl px-4 sm:px-6 py-14 sm:py-20">
       <Heading eyebrow="Compare" icon={<Crown size={16} className="text-accent-strong" />} title={<>Why not just open the PDF<br className="hidden sm:block" /> and read faster?</>} side="Because your eyes spend most of their time moving, not reading. Readimentary keeps them still and lets the words come to you." />
-      <Reveal delay={150} className="mt-12 tray">
+      <Reveal delay={150} className="mt-10 tray">
         <div className="hidden md:grid grid-cols-[1.25fr_repeat(4,minmax(0,1fr))]">
           <div />
           {COMPARE_COLS.map((col, i) => (
@@ -360,9 +364,9 @@ export function PricingSection({ user, onChoose, onTerms }) {
     { ...PLANS.yearly, key: 'yearly', cta: pro ? 'Pro is active' : `Start ${TRIAL_DAYS}-day free trial`, note: `Then ${PLANS.yearly.price} a year. Cancel anytime.`, disabled: pro }
   ];
   return (
-    <section id="pricing" className="scroll-mt-24 mx-auto max-w-6xl px-4 sm:px-6 py-20 sm:py-28">
+    <section id="pricing" className="scroll-mt-24 mx-auto max-w-6xl px-4 sm:px-6 py-14 sm:py-20">
       <Heading center eyebrow="Pricing" icon={<Crown size={16} className="text-accent-strong" fill />} title={<>Start free. <span className="text-[#8d8d93]">Lifetime is the deal.</span></>} text={`Try it on a real book first. Pro Yearly starts with a ${TRIAL_DAYS}-day free trial, or pay once and keep Pro for good.`} />
-      <div className="mt-12 grid lg:grid-cols-[1fr_1.2fr] gap-3 items-stretch">
+      <div className="mt-10 grid lg:grid-cols-[1fr_1.2fr] gap-3 items-stretch">
         <div className="grid gap-3">
           {small.map((plan, index) => (
             <Reveal key={plan.key} delay={index * 100} className="card card-lift p-6 sm:p-7 flex flex-col">
@@ -447,7 +451,7 @@ export function LifetimeOffer({ open, onClaim, onClose }) {
 
 export function ClosingCta({ user, onStart, onTest }) {
   return (
-    <section className="mx-auto max-w-6xl px-4 sm:px-6 pt-10 pb-24">
+    <section className="mx-auto max-w-6xl px-4 sm:px-6 pt-6 pb-16">
       <Reveal className="text-center">
         <div className="flex justify-center gap-2 mb-6">{['teal', 'amber', 'pink'].map((kind) => <span key={kind} className="w-12 h-12 rounded-2xl bg-[#0b0b0c] flex items-center justify-center rotate-[-6deg] odd:rotate-[6deg] shadow-[0_10px_24px_-10px_rgb(0_0_0/0.5)]"><RobotHead kind={kind} className="w-8 h-6" /></span>)}</div>
         <h2 className="display text-[2.6rem] sm:text-[4.2rem] mx-auto max-w-4xl">Read your next book<br /><span className="text-[#8d8d93]">one word at a time.</span></h2>

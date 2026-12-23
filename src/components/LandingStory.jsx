@@ -19,7 +19,7 @@ export const SectionHeader = ({ eyebrow, title, text, center = false, icon = nul
 
 export const Section = ({ id, children, className = '' }) => (
   <section id={id} className={`scroll-mt-20 ${className}`}>
-    <div className="mx-auto max-w-6xl px-4 sm:px-6 py-20 sm:py-28">{children}</div>
+    <div className="mx-auto max-w-6xl px-4 sm:px-6 py-14 sm:py-20">{children}</div>
   </section>
 );
 
@@ -169,7 +169,7 @@ export function HowItWorks() {
   return (
     <Section id="how">
       <SectionHeader eyebrow="How it works" title={<>From PDF to focused reading. <span className="text-[#8d8d93]">Four steps.</span></>} />
-      <div className="mt-12 sm:mt-16 space-y-16 sm:space-y-24">
+      <div className="mt-10 sm:mt-12 space-y-12 sm:space-y-16">
         {steps.map((step, index) => (
           <Reveal as="article" key={step.title} className="grid lg:grid-cols-2 gap-8 lg:gap-16 items-center">
             <div className={index % 2 ? 'lg:order-2' : ''}>
@@ -184,7 +184,7 @@ export function HowItWorks() {
           </Reveal>
         ))}
       </div>
-      <p className="mt-16 max-w-2xl text-[14px] leading-relaxed text-faint">Word-at-a-time reading suits articles, nonfiction and review. For poetry or heavy technical work, slow it down or read the page.</p>
+      <p className="mt-12 max-w-2xl text-[14px] leading-relaxed text-faint">Word-at-a-time reading suits articles, nonfiction and review. For poetry or heavy technical work, slow it down or read the page.</p>
     </Section>
   );
 }

@@ -104,9 +104,10 @@ function LandingInner({ page, onNavigate, onEnter, onEmailAuth, onUpgrade, authP
 
   return (
     <div className="relative min-h-screen bg-canvas text-ink flex flex-col">
+      <a href="#main" className="skip-link">Skip to content</a>
       <SiteNav page={page} user={user} onHome={goHome} onSection={goSection} onBattle={() => goBattle()} onPrimary={primary} onSignIn={() => openSignup()} onPricing={goPricing} showOffer={page === 'home' && !isPro(user)} />
 
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         {page === 'terms' ? (
           <TermsPage />
         ) : page === 'battle' ? (

@@ -63,9 +63,14 @@ const Amber = ({ eyeStyle }) => (
 const Teal = ({ eyeStyle }) => (
   <>
     <Body body="#121212" trim="#1a1a1a" head="#1a1a1a" visor="#050505" eye="#2dd4bf" eyeStyle={eyeStyle} />
-    <rect x="125" y="205" width="90" height="8" rx="4" fill="#0f172a" stroke="#2dd4bf" strokeWidth="0.5" />
-    <rect x="125" y="275" width="90" height="8" rx="4" fill="#0f172a" stroke="#2dd4bf" strokeWidth="0.5" />
-    <rect x="135" y="213" width="70" height="62" fill="#2dd4bf" opacity="0.1" />
+    {/* Teal's laptop: lit screen with lines of code, keyboard deck below. */}
+    <rect x="128" y="200" width="84" height="56" rx="4" fill="#0b1220" stroke="#2dd4bf" strokeWidth="1" />
+    <rect x="132" y="204" width="76" height="48" rx="2" fill="#2dd4bf" opacity="0.12" />
+    <rect x="137" y="210" width="44" height="2.6" rx="1.3" fill="#2dd4bf" opacity="0.85" />
+    <rect x="144" y="217" width="58" height="2.6" rx="1.3" fill="#2dd4bf" opacity="0.75" />
+    <rect x="137" y="224" width="36" height="2.6" rx="1.3" fill="#2dd4bf" opacity="0.65" />
+    <rect x="144" y="231" width="52" height="2.6" rx="1.3" fill="#2dd4bf" opacity="0.55" />
+    <path d="M116 256 H224 L232 266 H108 Z" fill="#1f2937" stroke="#2dd4bf" strokeWidth="0.6" />
   </>
 );
 

@@ -106,7 +106,7 @@ export function Manifesto() {
     // s runs from about -1 while the section is still entering to 1 at the end of the pin.
     const entering = rect.top > 0 ? -clamp01(rect.top / vh) : 0;
     const s = rect.top > 0 ? entering : p;
-    const writing = clamp01((s + 0.6) / 1.25);
+    const writing = clamp01((s + 0.62) / 1.05);
     const cursor = writing * (wordCount + 3);
     if (Math.abs(cursor - lastCursor.current) > 0.001) tokens.forEach((token, index) => {
       const element = wordRefs.current[index];
@@ -134,11 +134,22 @@ export function Manifesto() {
       const g = slot.getBoundingClientRect();
       // The robots wait at the bottom of the screen (like a sticky row) until it is their turn.
       const homeTop = Math.max(h.top, Math.max(vh - h.height - 20, vh * 0.5));
-      const scale = lerp(1, g.height / Math.max(1, h.height), t);
-      const x = lerp(h.left, g.left + (g.width - h.width * scale) / 2, t);
-      const y = lerp(homeTop, g.top, t);
-      const tilt = Math.sin(t * Math.PI) * (robotIndex % 2 ? 14 : -14);
-      const hop = Math.sin(t * Math.PI) * -60;
+      const s1 = lerp(1, g.height / Math.max(1, h.height), t);
+      const x1 = lerp(h.left, g.left + (g.width - h.width * s1) / 2, t);
+      const y1 = lerp(homeTop, g.top, t);
+      // Then, as the black panel comes up, each one drops out of the sentence onto its card.
+      const target = document.querySelector(`[data-robot-target="${kind}"]`);
+      let x = x1; let y = y1; let scale = s1; let tilt = Math.sin(t * Math.PI) * (robotIndex % 2 ? 14 : -14); let hop = Math.sin(t * Math.PI) * -60;
+      if (target && t >= 1) {
+        const c = target.getBoundingClientRect();
+        const d = easeInOut(clamp01((vh * 1.02 - c.top) / (vh * 0.42) - robotIndex * 0.08));
+        const s2 = c.height / Math.max(1, h.height);
+        x = lerp(x1, c.left + (c.width - h.width * s2) / 2, d);
+        y = lerp(y1, c.top, d);
+        scale = lerp(s1, s2, d);
+        tilt += Math.sin(d * Math.PI) * (robotIndex % 2 ? -18 : 18);
+        hop += Math.sin(d * Math.PI) * -80;
+      }
       flyer.style.transform = `translate3d(${x}px, ${y + hop}px, 0) rotate(${tilt}deg) scale(${scale})`;
       flyer.style.width = `${h.width}px`;
       flyer.style.height = `${h.height}px`;
@@ -146,12 +157,12 @@ export function Manifesto() {
     });
   });
 
-  const robotSize = 'h-[clamp(110px,19vh,200px)] aspect-[200/330]';
+  const robotSize = 'h-[clamp(110px,19vh,200px)] aspect-[200/340]';
 
   return (
     <>
       {/* The hero's robot row. Each placeholder is where its robot starts; the flying copy is drawn on top. */}
-      <div className="relative mx-auto max-w-5xl px-4 mt-10 sm:mt-14 flex items-end justify-center gap-3 sm:gap-8" aria-hidden="true">
+      <div className="relative mx-auto max-w-5xl px-4 mt-6 sm:mt-8 flex items-end justify-center gap-3 sm:gap-8" aria-hidden="true">
         {ROBOT_KINDS.map((kind, index) => (
           <div key={kind} ref={(element) => { homeRefs.current[kind] = element; }} className={`${robotSize} ${index === 0 ? 'order-2 scale-[1.12] origin-bottom' : index === 1 ? 'order-1' : 'order-3'}`}>
             {reduced && <Robot kind={kind} className="w-full h-full" />}
@@ -159,7 +170,7 @@ export function Manifesto() {
         ))}
       </div>
 
-      <section ref={sectionRef} className="relative h-[210vh] sm:h-[230vh]" aria-label="What Readimentary does">
+      <section ref={sectionRef} className="relative h-[175vh] sm:h-[190vh]" aria-label="What Readimentary does">
         <div className="sticky top-0 h-screen flex items-center justify-center px-4 sm:px-6">
           <p className="mx-auto max-w-5xl text-center display-2 text-[1.85rem] min-[400px]:text-[2.1rem] sm:text-[3rem] lg:text-[3.6rem] leading-[1.16] sm:leading-[1.14]">
             <span className="sr-only">{SENTENCE.replace(/@\w+ /g, '')}</span>
