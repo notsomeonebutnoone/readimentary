@@ -223,7 +223,7 @@ export function BattleStepper({ onTest, onChallenge }) {
   const [score, setScore] = useState(0);
   useScrollProgress(ref, (p, rect) => {
     const vh = window.innerHeight;
-    const local = clamp01((vh * 0.75 - rect.top) / (rect.height * 0.7));
+    const local = clamp01((vh * 0.6 - rect.top) / rect.height);
     const step = local < 0.3 ? 0 : local < 0.62 ? 1 : 2;
     setActive((value) => (value === step ? value : step));
     const pct = Math.round(local * 100);

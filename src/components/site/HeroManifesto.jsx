@@ -106,16 +106,17 @@ export function Manifesto() {
     // s runs from about -1 while the section is still entering to 1 at the end of the pin.
     const entering = rect.top > 0 ? -clamp01(rect.top / vh) : 0;
     const s = rect.top > 0 ? entering : p;
-    const writing = clamp01((s + 0.25) / 0.95);
+    const writing = clamp01((s + 0.6) / 1.25);
     const cursor = writing * (wordCount + 3);
     if (Math.abs(cursor - lastCursor.current) > 0.001) tokens.forEach((token, index) => {
       const element = wordRefs.current[index];
       if (!element) return;
       const shown = clamp01((cursor - index) / 2.2);
       const dark = clamp01((cursor - index - 2.4) / 2);
-      element.style.opacity = String(shown);
-      element.style.filter = shown >= 1 ? 'none' : `blur(${(1 - shown) * 10}px)`;
-      element.style.transform = shown >= 1 ? 'none' : `translateY(${(1 - shown) * 0.35}em)`;
+      const done = shown > 0.96;
+      element.style.opacity = done ? '1' : String(shown);
+      element.style.filter = done ? 'none' : `blur(${(1 - shown) * 10}px)`;
+      element.style.transform = done ? 'none' : `translateY(${(1 - shown) * 0.35}em)`;
       const tone = Math.round(lerp(196, 11, dark));
       element.style.color = `rgb(${tone}, ${tone}, ${Math.round(lerp(200, 12, dark))})`;
     });
@@ -131,9 +132,11 @@ export function Manifesto() {
       const t = easeInOut(arrive);
       const h = home.getBoundingClientRect();
       const g = slot.getBoundingClientRect();
+      // The robots wait at the bottom of the screen (like a sticky row) until it is their turn.
+      const homeTop = Math.max(h.top, Math.max(vh - h.height - 20, vh * 0.5));
       const scale = lerp(1, g.height / Math.max(1, h.height), t);
       const x = lerp(h.left, g.left + (g.width - h.width * scale) / 2, t);
-      const y = lerp(h.top, g.top, t);
+      const y = lerp(homeTop, g.top, t);
       const tilt = Math.sin(t * Math.PI) * (robotIndex % 2 ? 14 : -14);
       const hop = Math.sin(t * Math.PI) * -60;
       flyer.style.transform = `translate3d(${x}px, ${y + hop}px, 0) rotate(${tilt}deg) scale(${scale})`;
@@ -156,7 +159,7 @@ export function Manifesto() {
         ))}
       </div>
 
-      <section ref={sectionRef} className="relative h-[230vh] sm:h-[260vh]" aria-label="What Readimentary does">
+      <section ref={sectionRef} className="relative h-[210vh] sm:h-[230vh]" aria-label="What Readimentary does">
         <div className="sticky top-0 h-screen flex items-center justify-center px-4 sm:px-6">
           <p className="mx-auto max-w-5xl text-center display-2 text-[1.85rem] min-[400px]:text-[2.1rem] sm:text-[3rem] lg:text-[3.6rem] leading-[1.16] sm:leading-[1.14]">
             <span className="sr-only">{SENTENCE.replace(/@\w+ /g, '')}</span>

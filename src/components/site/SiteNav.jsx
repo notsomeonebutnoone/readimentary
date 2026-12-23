@@ -59,7 +59,7 @@ export default function SiteNav({ page, user, onHome, onSection, onBattle, onPri
       <header className={`transition-[background-color,box-shadow,backdrop-filter] duration-300 ${scrolled ? 'bg-canvas/80 backdrop-blur-xl shadow-[0_1px_0_var(--color-line)]' : 'bg-transparent'}`}>
         <nav className={`relative mx-auto max-w-7xl px-4 sm:px-8 flex items-center transition-[height] duration-300 ${scrolled ? 'h-16' : 'h-[76px]'}`}>
           <button type="button" onClick={go(onHome)} className="flex items-center min-w-0 -ml-1 px-1 h-10" aria-label="Readimentary home">
-            <BrandLockup />
+            <BrandLockup textClassName="max-[430px]:hidden" />
           </button>
 
           <div ref={panelRef} className="absolute top-1/2 -translate-y-1/2 right-4 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 z-10">
