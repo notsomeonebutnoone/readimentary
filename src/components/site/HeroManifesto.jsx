@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Robot, RobotHead, ROBOT_KINDS } from '../Robots';
 import { ArrowRight, Gauge, HandTap, Lightning, LockKey, Swords, BookOpenText } from '../icons';
-import { clamp01, easeInOut, getScrollContainer, lerp, prefersReducedMotion, useScrollProgress } from './motion';
+import { clamp01, easeInOut, easeOut, lerp, prefersReducedMotion, useScrollProgress } from './motion';
 import { useTheme } from '../../lib/theme';
 
 // The opening of the landing page.
@@ -160,8 +160,6 @@ export function Manifesto() {
     });
     lastCursor.current = cursor;
 
-    const scroller = getScrollContainer();
-    const scrolled = scroller ? scroller.scrollTop : 0;
     let anyAway = false;
     ROBOT_KINDS.forEach((kind, robotIndex) => {
       const flyer = flyerRefs.current[kind];
@@ -173,14 +171,18 @@ export function Manifesto() {
       const t = easeInOut(arrive);
       const h = home.getBoundingClientRect();
       const g = slot.getBoundingClientRect();
-      // The robots start right under the buttons. As you scroll they stay put on screen (or rise
-      // into view from the bottom on a short screen) until it is their turn to fly.
-      const restTop = h.top + scrolled;
-      const homeTop = Math.max(h.top, Math.min(vh - h.height - 16, restTop));
+      // The robots stand right under the buttons and scroll with the page until they reach the
+      // bottom edge of the screen, then wait there for their turn to fly.
+      const floor = vh - h.height - 16;
+      const homeTop = Math.max(h.top, floor);
       if (t > 0.02) anyAway = true;
-      const s1 = lerp(1, g.height / Math.max(1, h.height), t);
-      const x1 = lerp(h.left, g.left + (g.width - h.width * s1) / 2, t);
-      const y1 = lerp(homeTop, g.top, t);
+      // While they wait at the bottom they shrink to half size, so they never cover the sentence.
+      const waitScale = lerp(1, 0.5, easeOut(clamp01((floor - h.top) / (vh * 0.35))));
+      const x0 = h.left + (h.width * (1 - waitScale)) / 2;
+      const y0 = homeTop + h.height * (1 - waitScale);
+      const s1 = lerp(waitScale, g.height / Math.max(1, h.height), t);
+      const x1 = lerp(x0, g.left + (g.width - h.width * s1) / 2, t);
+      const y1 = lerp(y0, g.top, t);
       // Then, as the black panel comes up, each one drops out of the sentence onto its card.
       const target = document.querySelector(`[data-robot-target="${kind}"]`);
       let x = x1; let y = y1; let scale = s1; let tilt = Math.sin(t * Math.PI) * (robotIndex % 2 ? 14 : -14); let hop = Math.sin(t * Math.PI) * -60;
@@ -210,7 +212,8 @@ export function Manifesto() {
   return (
     <>
       {/* The hero's robot row. Each placeholder is where its robot starts; the flying copy is drawn on top. */}
-      <div className="relative mx-auto max-w-5xl px-4 mt-4 sm:mt-6 flex items-end justify-center gap-2 sm:gap-12">
+      <p className="mt-6 text-center text-[12.5px] text-faint inline-flex w-full items-center justify-center gap-1.5 animate-rise" style={{ animationDelay: '1700ms' }}><HandTap size={14} /> Tap a robot to say hi</p>
+      <div className="relative mx-auto max-w-5xl px-4 mt-10 sm:mt-12 flex items-end justify-center gap-2 sm:gap-12">
         {ROBOT_KINDS.map((kind, index) => (
           <button key={kind} type="button" ref={(element) => { homeRefs.current[kind] = element; }} onClick={() => poke(kind)}
             aria-label={`Say hi to the ${kind} robot`}
@@ -219,7 +222,6 @@ export function Manifesto() {
           </button>
         ))}
       </div>
-      <p className="mt-3 text-center text-[12.5px] text-faint inline-flex w-full items-center justify-center gap-1.5 animate-rise" style={{ animationDelay: '1700ms' }}><HandTap size={14} /> Tap a robot to say hi</p>
       <p className="sr-only" aria-live="polite">{chat.kind ? chat.line : ''}</p>
 
       <section ref={sectionRef} className="relative h-[175vh] sm:h-[190vh]" aria-label="What Readimentary does">
