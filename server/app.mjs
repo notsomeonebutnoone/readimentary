@@ -31,7 +31,11 @@ const fail = (res, status, code, message) => send(res, status, { error: { code, 
 async function currentUser(req) {
   const token = parseCookies(req).readimentary_session || req.headers.authorization?.replace(/^Bearer /, '');
   const claims = verifyJwt(token);
-  return claims?.sub ? getUserById(claims.sub) : null;
+  if (!claims?.sub) return null;
+  const user = await getUserById(claims.sub);
+  // A session from before the account's last ownership check (see findOrCreateOAuthUser) is void.
+  if (user?.session_epoch && (Number(claims.iat) || 0) < Math.floor(Number(user.session_epoch) / 1000)) return null;
+  return user;
 }
 async function requireUser(req, res) { const user = await currentUser(req); if (!user) fail(res, 401, 'UNAUTHENTICATED', 'Sign in to continue.'); return user; }
 const issueSession = (res, user) => send(res, 200, { user: publicUser(user) }, { 'Set-Cookie': cookie(signJwt({ sub: user.id })) });

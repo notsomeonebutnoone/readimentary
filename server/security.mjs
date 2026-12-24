@@ -16,7 +16,8 @@ const secret = () => {
 
 export function signJwt(payload, expiresInSeconds = 60 * 60 * 24 * 30) {
   const header = b64(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
-  const body = b64(JSON.stringify({ ...payload, exp: Math.floor(Date.now() / 1000) + expiresInSeconds }));
+  const now = Math.floor(Date.now() / 1000);
+  const body = b64(JSON.stringify({ ...payload, iat: now, exp: now + expiresInSeconds }));
   const signature = crypto.createHmac('sha256', secret()).update(`${header}.${body}`).digest('base64url');
   return `${header}.${body}.${signature}`;
 }

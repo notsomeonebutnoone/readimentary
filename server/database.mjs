@@ -43,7 +43,9 @@ export function ensureSchema() {
     if (dialect === 'postgres') await lockDownTables(['users', 'books', 'webhook_events', 'app_settings']);
     // Columns added after the first release. pro_plan is 'lifetime' or 'yearly'; pro_until is when a
     // yearly plan's paid time ends (null for lifetime).
-    const added = [['paid_at', 'BIGINT'], ['payment_provider', 'TEXT'], ['payment_ref', 'TEXT'], ['pro_plan', 'TEXT'], ['pro_until', 'BIGINT'], ['subscription_id', 'TEXT']];
+    // session_epoch: sessions issued before this time (ms) no longer count, so signing out an old
+    // owner of an account is one UPDATE.
+    const added = [['paid_at', 'BIGINT'], ['payment_provider', 'TEXT'], ['payment_ref', 'TEXT'], ['pro_plan', 'TEXT'], ['pro_until', 'BIGINT'], ['subscription_id', 'TEXT'], ['session_epoch', 'BIGINT']];
     if (dialect === 'sqlite') {
       const columns = new Set((await query('PRAGMA table_info(users)')).map((column) => column.name));
       for (const [name, type] of added) if (!columns.has(name)) await query(`ALTER TABLE users ADD COLUMN ${name} ${type === 'BIGINT' ? 'INTEGER' : type}`);
@@ -83,9 +85,21 @@ export async function createEmailUser(email, passwordHash) {
   return getUserById(id);
 }
 
+// Email sign-up never proves the address belongs to whoever typed it, so someone could register
+// another person's email first and wait for them to arrive with Google. Google does prove the
+// address. So when Google signs in to an account that was made with a password, the password is
+// removed and every older session is signed out: the account now belongs only to the person who
+// owns the inbox. Their books and any Pro plan stay on the account.
 export async function findOrCreateOAuthUser({ email, provider, providerId }) {
   const existing = await getUserByEmail(email);
-  if (existing) return existing;
+  if (existing) {
+    if (existing.provider !== provider || existing.password_hash) {
+      await query('UPDATE users SET password_hash = NULL, provider = $1, provider_id = $2, session_epoch = $3 WHERE id = $4', [provider, providerId, Date.now(), existing.id]);
+      return getUserById(existing.id);
+    }
+    if (!existing.provider_id) await query('UPDATE users SET provider_id = $1 WHERE id = $2', [providerId, existing.id]);
+    return existing;
+  }
   const id = crypto.randomUUID();
   await query('INSERT INTO users (id,email,provider,provider_id,created_at) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (email) DO NOTHING', [id, email.toLowerCase(), provider, providerId, Date.now()]);
   return getUserByEmail(email);
